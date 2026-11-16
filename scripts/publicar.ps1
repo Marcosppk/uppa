@@ -28,3 +28,23 @@ foreach ($arq in 'ativar-versao.ps1', 'restaurar-copia.ps1') {
 }
 
 & "$PSScriptRoot\ativar-versao.ps1" $versao
+
+# Registra a publicação para a Grade Concordy Ltda acompanhar (todas as publicações deste PC ficam lá).
+# Notas = itens da seção "## <versão>" do CHANGELOG.md.
+try {
+  $notas = @()
+  $dentro = $false
+  foreach ($l in [IO.File]::ReadAllLines("$projeto\CHANGELOG.md")) {
+    if ($l -match '^## ') { if ($dentro) { break }; $dentro = $l -match ('^## ' + [regex]::Escape($versao) + '(\s|$)') }
+    elseif ($dentro -and $l -match '^- (.+)') { $notas += $Matches[1].Trim() }
+  }
+  $pub = [ordered]@{
+    quando = (Get-Date).ToUniversalTime().ToString('o'); app = 'UPPA Associados + Financeiro'; versao = $versao
+    url = 'https://uppa.concordy.dev.br/financeiro/'; saude = 'https://uppa.concordy.dev.br/api/saude'
+    pasta = $projeto; commit = "$(git -C $projeto rev-parse --short HEAD)".Trim(); notas = $notas; origem = 'projeto'
+  }
+  $pastaGrade = Join-Path $env:LOCALAPPDATA 'GradeConcordy'
+  New-Item -ItemType Directory -Force $pastaGrade | Out-Null
+  [IO.File]::AppendAllText("$pastaGrade\publicacoes.jsonl", ($pub | ConvertTo-Json -Compress) + "`n", (New-Object Text.UTF8Encoding $false))
+  'Publicação registrada na Grade Concordy Ltda.'
+} catch { Write-Warning "Não consegui registrar a publicação na Grade: $_" }
