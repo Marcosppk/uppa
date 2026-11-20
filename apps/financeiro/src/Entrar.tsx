@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Campo, CampoSenha, Logo, Carregando, Icone } from '@shared/ui';
 import { VERSAO } from '@shared/versao';
 import { lembrarLogin } from '@shared/lembrar';
 import { api, type Usuario } from './api';
 
 const memoria = lembrarLogin('uppa-financeiro');
+const RecuperarSenha = lazy(() => import('@shared/RecuperarSenha').then((m) => ({ default: m.RecuperarSenha })));
 
 export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   const [primeiro, setPrimeiro] = useState<boolean | null>(null);
@@ -14,6 +15,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   const [ocupado, setOcupado] = useState(false);
   // Primeiro acesso com a senha padrão: antes de entrar, a pessoa cria a senha dela.
   const [criarSenha, setCriarSenha] = useState(false);
+  const [recuperar, setRecuperar] = useState(false);
 
   useEffect(() => {
     api.get<{ precisa: boolean }>('/admin/setup').then((r) => setPrimeiro(r.precisa)).catch((e) => setErro(e.message));
@@ -35,6 +37,41 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
       setOcupado(false);
     }
   }
+
+  if (recuperar)
+    return (
+      <div className="tela-entrada">
+        <div className="cartao-entrada">
+          <div className="marca-entrada">
+            <Logo tamanho={32} /> UPPA Financeiro
+          </div>
+          <Suspense fallback={<Carregando />}>
+            <RecuperarSenha
+              app="financeiro"
+              post={api.post}
+              identInicial={f.login}
+              rotulo="usuário"
+              minimo={8}
+              campoIdent={(v, mudar) => (
+                <Campo rotulo="Usuário">
+                  <input className="input" value={v} onChange={(e) => mudar(e.target.value)} required autoComplete="username" autoCapitalize="none" autoFocus />
+                </Campo>
+              )}
+              semEmail={<>Não cadastrou seu e-mail em Ajustes? Peça à presidência ou a um administrador para redefinir sua senha em Ajustes → Pessoas com acesso.</>}
+              voltar={
+                <button type="button" className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => setRecuperar(false)}>
+                  <Icone nome="voltar" /> Voltar
+                </button>
+              }
+              aoEntrar={async (t) => {
+                api.gravarToken(t, lembrar);
+                aoEntrar(await api.get<Usuario>('/admin/me'));
+              }}
+            />
+          </Suspense>
+        </div>
+      </div>
+    );
 
   if (criarSenha)
     return (
@@ -96,6 +133,11 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
         {primeiro !== null && (
           <button className="btn block" disabled={ocupado}>
             {primeiro ? 'Criar administrador e entrar' : 'Entrar'}
+          </button>
+        )}
+        {primeiro === false && (
+          <button type="button" className="link-entrada" onClick={() => setRecuperar(true)}>
+            Esqueci minha senha
           </button>
         )}
       </form>

@@ -2,6 +2,11 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.17.0 — 19/11/2026
+- "Esqueci minha senha" nas telas de entrada: chega um código de 6 números no e-mail do cadastro (vale 15 minutos); com ele você cria uma senha nova e já entra no app. Os outros aparelhos conectados saem da conta.
+- [Financeiro] Em Ajustes, "Meu e-mail": é para ele que vai o código se você esquecer a senha.
+- [Financeiro] A presidência e os administradores podem redefinir a senha de alguém da equipe (volta para 12345678 e a pessoa cria uma nova no próximo acesso) e cadastrar o e-mail ao criar um acesso.
+
 ## 1.16.1 — 19/11/2026
 - [Associados] Sala de acolhimento: os cartões voltaram a mostrar os emojis no lugar das ilustrações. A reação suave ao toque e a nota de cada cartão continuam.
 

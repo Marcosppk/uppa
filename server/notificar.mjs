@@ -3,6 +3,7 @@
 // (pago, por mensagem: Zenvia, brasileira, ou Twilio).
 // A mensagem leva só o nome, a categoria e quem convidou — nada de CPF, telefone ou dados de saúde.
 import nodemailer from 'nodemailer';
+import fs from 'node:fs';
 import { db, lerConfig, agora } from './db.mjs';
 import { erro } from './util.mjs';
 import { CATEGORIAS, rotulo } from '../shared/opcoes.js';
@@ -97,6 +98,21 @@ export function gravarNotificacoes(d) {
   gravar.run('notif_sms_de', provedor ? de : '');
   gravar.run('notif_sms_token', provedor ? token : '');
   return lerNotificacoes();
+}
+
+// Só para testes: grava os e-mails num arquivo em vez de mandar pelo Gmail.
+const EMAIL_ARQUIVO = process.env.UPPA_EMAIL_ARQUIVO;
+export const emailConfigurado = () => {
+  const c = lerConfig();
+  return !!EMAIL_ARQUIVO || !!(c.notif_gmail && c.notif_gmail_senha);
+};
+/** E-mail para uma pessoa (ex.: código de recuperação de senha), pelo mesmo Gmail dos avisos. */
+export async function enviarEmailPara(para, assunto, texto) {
+  if (EMAIL_ARQUIVO) return fs.appendFileSync(EMAIL_ARQUIVO, JSON.stringify({ para, assunto, texto }) + '\n');
+  const c = lerConfig();
+  if (!c.notif_gmail || !c.notif_gmail_senha) throw new Error('Gmail de envio não configurado.');
+  const t = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: c.notif_gmail, pass: c.notif_gmail_senha } });
+  await t.sendMail({ from: `"UPPA Roraima" <${c.notif_gmail}>`, to: para, subject: assunto, text: texto });
 }
 
 async function enviarEmail(assunto, texto) {

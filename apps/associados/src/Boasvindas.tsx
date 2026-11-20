@@ -5,6 +5,8 @@ import { lembrarLogin } from '@shared/lembrar';
 import { api } from './api';
 // A ficha de inscrição (formulário completo) só carrega quando alguém vai se inscrever.
 const Inscricao = lazy(() => import('./Inscricao').then((m) => ({ default: m.Inscricao })));
+// "Esqueci minha senha" também só carrega quando usado.
+const RecuperarSenha = lazy(() => import('@shared/RecuperarSenha').then((m) => ({ default: m.RecuperarSenha })));
 import { VERSAO } from '@shared/versao';
 
 /** Rodapé discreto das telas de entrada. */
@@ -16,7 +18,7 @@ export const RodapeEntrada = () => (
   </footer>
 );
 
-type Tela = 'inicio' | 'entrar' | 'primeiro' | 'inscricao' | 'enviada';
+type Tela = 'inicio' | 'entrar' | 'primeiro' | 'inscricao' | 'enviada' | 'recuperar';
 export type AoEntrar = (token: string, lembrar?: boolean) => void;
 
 const memoria = lembrarLogin('uppa-associados');
@@ -70,14 +72,33 @@ export function Boasvindas({ aoEntrar, inicial = 'inicio', convite }: { aoEntrar
             </button>
           </>
         )}
-        {(tela === 'entrar' || tela === 'primeiro') && <Entrar key={tela} voltar={voltar} primeiro={tela === 'primeiro'} aoEntrar={aoEntrar} />}
+        {(tela === 'entrar' || tela === 'primeiro') && <Entrar key={tela} voltar={voltar} primeiro={tela === 'primeiro'} aoEntrar={aoEntrar} aoEsquecer={() => setTela('recuperar')} />}
+        {tela === 'recuperar' && (
+          <Suspense fallback={<Carregando />}>
+            <RecuperarSenha
+              app="associados"
+              post={api.post}
+              identInicial={memoria.usuario}
+              rotulo="CPF"
+              minimo={6}
+              campoIdent={(v, mudar) => (
+                <Campo rotulo="CPF">
+                  <input className="input" inputMode="numeric" value={mascaraCpf(v)} onChange={(e) => mudar(e.target.value.replace(/\D/g, ''))} required autoComplete="username" placeholder="000.000.000-00" autoFocus />
+                </Campo>
+              )}
+              semEmail={<>Não tem e-mail no cadastro ou não tem mais acesso a ele? Fale com a diretoria da UPPA: ela volta sua senha para a padrão (12345678) e você cria uma nova.</>}
+              voltar={voltar}
+              aoEntrar={(t) => aoEntrar(t, memoria.lembrar)}
+            />
+          </Suspense>
+        )}
       </main>
       <RodapeEntrada />
     </div>
   );
 }
 
-function Entrar({ voltar, primeiro, aoEntrar }: { voltar: React.ReactNode; primeiro: boolean; aoEntrar: AoEntrar }) {
+function Entrar({ voltar, primeiro, aoEntrar, aoEsquecer }: { voltar: React.ReactNode; primeiro: boolean; aoEntrar: AoEntrar; aoEsquecer: () => void }) {
   const [cpf, setCpf] = useState(memoria.usuario);
   const [senha, setSenha] = useState('');
   const [lembrar, setLembrar] = useState(memoria.lembrar);
@@ -134,6 +155,11 @@ function Entrar({ voltar, primeiro, aoEntrar }: { voltar: React.ReactNode; prime
       <button className="btn block" disabled={ocupado}>
         Entrar
       </button>
+      {!primeiro && (
+        <button type="button" className="link-entrada" onClick={aoEsquecer}>
+          Esqueci minha senha
+        </button>
+      )}
     </form>
   );
 }

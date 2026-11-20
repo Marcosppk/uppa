@@ -8,6 +8,7 @@ export interface Usuario {
   login: string;
   papel: Papel;
   cargo?: string | null;
+  email?: string | null;
   tour_visto: number;
   versao_vista: string | null;
 }

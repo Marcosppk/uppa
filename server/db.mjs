@@ -126,6 +126,7 @@ for (const sql of [
   'ALTER TABLE usuarios ADD COLUMN cargo TEXT',
   // Primeiro acesso no Financeiro (1.15.2): entra com a senha padrão e é obrigado a criar a sua.
   'ALTER TABLE usuarios ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE usuarios ADD COLUMN email TEXT',
 ]) {
   try {
     db.exec(sql);
@@ -160,6 +161,15 @@ CREATE TABLE IF NOT EXISTS rotinas_feitas (
   feito_em TEXT NOT NULL
 );
 -- Foto do sócio (perfil e carteirinha): uma por sócio, já reduzida no aparelho.
+-- "Esqueci minha senha": um código por conta (só o hash), com validade e tentativas.
+CREATE TABLE IF NOT EXISTS recuperacoes (
+  tipo TEXT NOT NULL,                               -- socio | admin
+  ref_id INTEGER NOT NULL,
+  codigo_hash TEXT NOT NULL,
+  expira_em TEXT NOT NULL,
+  tentativas INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (tipo, ref_id)
+);
 -- Foto do crachá da equipe do Financeiro.
 CREATE TABLE IF NOT EXISTS usuario_fotos (
   usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,

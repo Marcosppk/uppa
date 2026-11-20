@@ -434,3 +434,6 @@ main:focus { outline: none; }
   body.imprimir-cracha .cracha-impressao { display: block; padding: 6mm; }
   body.imprimir-cracha .cracha-impressao .cracha { --mm: 1mm; box-shadow: none; outline: .2mm dashed #9aa7b4; outline-offset: 1.5mm; border-radius: 3mm; }
 }
+
+/* ---------------- 1.17: recuperar senha ---------------- */
+.codigo-recuperar { text-align: center; font-size: 1.4rem; letter-spacing: .45em; font-variant-numeric: tabular-nums; padding-left: calc(12px + .45em); }

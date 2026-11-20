@@ -31,6 +31,7 @@ export function Config({ usuario, aoSair, aoMudarCampanha }: { usuario: Usuario;
       {admin && <PixSicredi />}
       {admin && <PagamentoCartao />}
       <Usuarios admin={admin} eu={usuario} />
+      <MeuEmail usuario={usuario} />
       <MinhaSenha />
       <PainelAcessibilidade />
       <SobreVersao aoRefazerTour={() => window.dispatchEvent(new Event('uppa-tour'))} />
@@ -548,7 +549,7 @@ function Associacao({ admin, aoSalvar }: { admin: boolean; aoSalvar?: () => void
 
 function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
   const { dados, recarregar } = useDados(() => api.get<Usuario[]>('/admin/usuarios'));
-  const [f, setF] = useState({ nome: '', login: '', senha: '', papel: 'tesoureiro' });
+  const [f, setF] = useState({ nome: '', login: '', senha: '', papel: 'tesoureiro', email: '' });
   const { ocupado, rodar } = useAcao();
   return (
     <div className="card stack">
@@ -559,6 +560,7 @@ function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
             <div className="sp">
               <b>{u.nome}</b> <span className="muted small">({u.login})</span>
               {u.cargo && <div className="muted small">{u.cargo}</div>}
+              {admin && <div className="muted small">{u.email || 'sem e-mail para recuperar a senha'}</div>}
             </div>
             {(admin || u.id === eu.id) && (
               <a className="btn ghost sm" href={u.id === eu.id ? '#/cracha' : `#/cracha/${u.id}`}>
@@ -587,6 +589,18 @@ function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
               <span className="tag">{nomePapel(u.papel)}</span>
             )}
             {admin && u.id !== eu.id && (
+              <button
+                className="btn ghost sm"
+                disabled={ocupado}
+                onClick={() =>
+                  confirm(`Redefinir a senha de ${u.nome}?\n\nA senha volta a ser 12345678 e, no próximo acesso, ${u.nome.split(' ')[0]} cria uma nova. Os aparelhos conectados saem da conta.`) &&
+                  rodar(() => api.post(`/admin/usuarios/${u.id}/redefinir-senha`), `Senha de ${u.nome.split(' ')[0]} redefinida para 12345678.`)
+                }
+              >
+                Redefinir senha
+              </button>
+            )}
+            {admin && u.id !== eu.id && (
               <button className="btn ghost sm" disabled={ocupado} onClick={() => confirm(`Remover o acesso de ${u.nome}?`) && rodar(() => api.del(`/admin/usuarios/${u.id}`), 'Acesso removido.').then(recarregar)}>
                 Remover
               </button>
@@ -601,7 +615,7 @@ function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
             e.preventDefault();
             rodar(() => api.post('/admin/usuarios', f), 'Acesso criado.').then((ok) => {
               if (ok) {
-                setF({ nome: '', login: '', senha: '', papel: 'tesoureiro' });
+                setF({ nome: '', login: '', senha: '', papel: 'tesoureiro', email: '' });
                 recarregar();
               }
             });
@@ -615,7 +629,10 @@ function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
             <Campo rotulo="Usuário">
               <input className="input" value={f.login} onChange={(e) => setF({ ...f, login: e.target.value })} required autoCapitalize="none" />
             </Campo>
-            <Campo rotulo="Senha inicial" ajuda="Pelo menos 8 caracteres.">
+            <Campo rotulo="E-mail" ajuda="Para recuperar a senha. Pode deixar em branco.">
+              <input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="off" />
+            </Campo>
+            <Campo rotulo="Senha inicial" ajuda="Pelo menos 8 caracteres. Com 12345678, a pessoa cria a própria senha no primeiro acesso.">
               <CampoSenha value={f.senha} onChange={(e) => setF({ ...f, senha: e.target.value })} required autoComplete="new-password" />
             </Campo>
             <Campo rotulo="Permissão">
@@ -636,6 +653,35 @@ function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
         </form>
       )}
     </div>
+  );
+}
+
+/** E-mail da pessoa: é para ele que vai o código de "Esqueci minha senha". */
+function MeuEmail({ usuario }: { usuario: Usuario }) {
+  const [email, setEmail] = useState(usuario.email ?? '');
+  const { ocupado, rodar } = useAcao();
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        rodar(() => api.put('/admin/email', { email }), email ? 'E-mail salvo.' : 'E-mail removido.');
+      }}
+    >
+      <h2>Meu e-mail</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        Se você esquecer a senha, o código para criar uma nova chega neste e-mail.
+      </p>
+      <Campo rotulo="E-mail">
+        <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="seu@email.com" />
+      </Campo>
+      {!usuario.email && <div className="alert warn">Você ainda não cadastrou um e-mail: sem ele, não dá para recuperar a senha sozinho(a).</div>}
+      <div>
+        <button className="btn sec" disabled={ocupado}>
+          Salvar e-mail
+        </button>
+      </div>
+    </form>
   );
 }
 

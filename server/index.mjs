@@ -10,7 +10,8 @@ import { publicar, buscarSocio, criarSocio, atualizarSocio } from './socios.mjs'
 import { importarCsv, importarDeLink } from './importar.mjs';
 import { anexosDoAviso, salvarAnexo, enviarAnexo, MAX_VIDEO } from './anexos.mjs';
 import { listarCopias, fazerCopia, caminhoCopia, iniciarCopias, PASTA as PASTA_COPIAS } from './backup.mjs';
-import { lerNotificacoes, gravarNotificacoes, avisarNovaInscricao, testarNotificacoes } from './notificar.mjs';
+import { lerNotificacoes, gravarNotificacoes, avisarNovaInscricao, testarNotificacoes, emailConfigurado } from './notificar.mjs';
+import { rotasRecuperar } from './recuperar.mjs';
 import { rotasArquivos, fotoDe, fotosDe } from './arquivos.mjs';
 import { rotasMercadoPago, cartaoParaSocio } from './mercadopago.mjs';
 import { rotasSicredi, pixSicrediAtivo } from './sicredi.mjs';
@@ -87,7 +88,7 @@ const exigir = (tipo) => (req, _res, next) => {
   if (!s) return next(erro(401, 'Sessão expirada. Entre novamente.'));
   req.token = token;
   if (tipo === 'admin') {
-    req.usuario = db.prepare('SELECT id, nome, login, papel, tour_visto, versao_vista FROM usuarios WHERE id = ?').get(s.ref_id);
+    req.usuario = db.prepare('SELECT id, nome, login, papel, email, tour_visto, versao_vista FROM usuarios WHERE id = ?').get(s.ref_id);
     if (!req.usuario) return next(erro(401, 'Usuário removido.'));
     req.provisoria = !!s.provisoria;
     if (req.provisoria && !['/definir-senha', '/sair'].includes(req.path)) return next(erro(403, 'Crie sua nova senha para continuar.'));
@@ -174,7 +175,7 @@ app.get('/suporte', (_req, res) => res.type('html').send(paginaSuporte(lerConfig
 
 app.get('/api/publico/config', rota(() => {
   const c = lerConfig();
-  return { nome_associacao: c.nome_associacao, email_associacao: c.email_associacao, valor_ate_2sm: Number(c.valor_ate_2sm), valor_acima_2sm: Number(c.valor_acima_2sm), campanhas: c.campanhas !== '0' };
+  return { nome_associacao: c.nome_associacao, email_associacao: c.email_associacao, valor_ate_2sm: Number(c.valor_ate_2sm), valor_acima_2sm: Number(c.valor_acima_2sm), campanhas: c.campanhas !== '0', recuperar_senha: emailConfigurado() };
 }));
 
 app.post('/api/publico/inscricao', rota((req) => {
@@ -547,12 +548,14 @@ adm.put('/config', soAdmin, rota((req) => {
   for (const k of CHAVES_CONFIG) if (k in (req.body ?? {})) up.run(k, String(req.body[k] ?? '').trim());
 }));
 
-adm.get('/usuarios', rota(() => db.prepare('SELECT id, nome, login, papel, cargo FROM usuarios ORDER BY nome').all()));
+adm.get('/usuarios', rota(() => db.prepare('SELECT id, nome, login, papel, cargo, email FROM usuarios ORDER BY nome').all()));
 adm.post('/usuarios', soAdmin, rota((req) => {
   const { nome, login, senha, papel } = req.body ?? {};
   if (!nome || !login || String(senha ?? '').length < 8) throw erro(400, 'Preencha nome, usuário e uma senha com pelo menos 8 caracteres.');
   if (db.prepare('SELECT 1 FROM usuarios WHERE login = ?').get(login.trim().toLowerCase())) throw erro(409, 'Já existe um usuário com esse login.');
-  db.prepare('INSERT INTO usuarios (nome, login, senha_hash, papel) VALUES (?, ?, ?, ?)').run(nome.trim(), login.trim().toLowerCase(), hashSenha(senha), PAPEIS.includes(papel) ? papel : 'tesoureiro');
+  const email = emailDaEquipe(req.body?.email);
+  // Cadastrado com a senha padrão: no primeiro acesso o app pede para criar a senha própria.
+  db.prepare('INSERT INTO usuarios (nome, login, senha_hash, papel, email, trocar_senha) VALUES (?, ?, ?, ?, ?, ?)').run(nome.trim(), login.trim().toLowerCase(), hashSenha(senha), PAPEIS.includes(papel) ? papel : 'tesoureiro', email, senha === SENHA_PADRAO ? 1 : 0);
 }));
 // Sempre fica pelo menos uma pessoa que pode tudo (presidência ou administrador).
 const ultimoTopo = (id) => {
@@ -571,6 +574,24 @@ adm.delete('/usuarios/:id', soAdmin, rota((req) => {
   if (Number(req.params.id) === req.usuario.id) throw erro(400, 'Você não pode remover a si mesmo.');
   if (ultimoTopo(req.params.id)) throw erro(400, 'Precisa ficar pelo menos uma pessoa com perfil de Presidente ou Administrador.');
   db.prepare('DELETE FROM usuarios WHERE id = ?').run(req.params.id);
+  db.prepare("DELETE FROM sessoes WHERE tipo = 'admin' AND ref_id = ?").run(req.params.id);
+}));
+// E-mail da equipe (para recuperar a senha). Vazio = sem e-mail.
+function emailDaEquipe(v) {
+  const e = String(v ?? '').trim().toLowerCase();
+  if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw erro(400, 'E-mail inválido.');
+  return e || null;
+}
+adm.put('/email', rota((req) => {
+  db.prepare('UPDATE usuarios SET email = ? WHERE id = ?').run(emailDaEquipe(req.body?.email), req.usuario.id);
+}));
+adm.put('/usuarios/:id/email', soAdmin, rota((req) => {
+  if (!db.prepare('UPDATE usuarios SET email = ? WHERE id = ?').run(emailDaEquipe(req.body?.email), req.params.id).changes) throw erro(404, 'Usuário não encontrado.');
+}));
+// Presidência/administrador: volta a senha de alguém para a padrão; no próximo acesso a pessoa cria uma nova.
+adm.post('/usuarios/:id/redefinir-senha', soAdmin, rota((req) => {
+  if (Number(req.params.id) === req.usuario.id) throw erro(400, 'Para a sua própria senha, use "Minha senha".');
+  if (!db.prepare('UPDATE usuarios SET senha_hash = ?, trocar_senha = 1 WHERE id = ?').run(hashSenha(SENHA_PADRAO), req.params.id).changes) throw erro(404, 'Usuário não encontrado.');
   db.prepare("DELETE FROM sessoes WHERE tipo = 'admin' AND ref_id = ?").run(req.params.id);
 }));
 adm.post('/senha', rota((req) => {
@@ -614,6 +635,18 @@ adm.get('/exportar/socios.csv', rota((_req, res) => {
 // ---- 1.7: foto e documentos, cartão (Mercado Pago), agenda e mensagens privadas ----
 rotasArquivos({ app, assoc, adm, rota, segredo });
 rotasCracha({ app, adm, rota, segredo, podeTudo });
+rotasRecuperar({
+  app,
+  rota,
+  segredo,
+  contarTentativa,
+  abrirSessao,
+  validarSenha: (tipo, nova) => {
+    if (tipo === 'socio') return validarNovaSenha(nova);
+    if (String(nova ?? '').length < 8) throw erro(400, 'A senha precisa ter pelo menos 8 caracteres.');
+    if (String(nova) === SENHA_PADRAO) throw erro(400, 'Escolha uma senha diferente da senha padrão.');
+  },
+});
 rotasMercadoPago({ app, assoc, adm, soAdmin, rota, darBaixa });
 rotasSicredi({ app, assoc, adm, soAdmin, rota, darBaixa });
 rotasAgenda({ assoc, adm, rota });
