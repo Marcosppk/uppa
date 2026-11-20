@@ -9,24 +9,17 @@ import { Memoria } from './Memoria';
 import { Cores } from './Cores';
 import { Pintar } from './Pintar';
 import { Piano } from './Piano';
-import imgSentimentos from './img/sentimentos.jpg';
-import imgRespirar from './img/respirar.jpg';
-import imgBolhas from './img/bolhas.jpg';
-import imgMemoria from './img/memoria.jpg';
-import imgCores from './img/cores.jpg';
-import imgPintar from './img/pintar.jpg';
-import imgPiano from './img/piano.jpg';
 import './acolhimento.css';
 
 // `nota`: cada card toca sempre a mesma nota suave (escala pentatônica) ao ser tocado, só se o som estiver ligado.
 export const ATIVIDADES = [
-  { id: 'sentimentos', emoji: '😊', img: imgSentimentos, nota: 523.25, t: 'Como estou', d: 'Mostre como você se sente e do que precisa', cor: '#f5a524', Jogo: Sentimentos },
-  { id: 'respirar', emoji: '🌬️', img: imgRespirar, nota: 587.33, t: 'Respirar', d: 'Uma bola que cresce e diminui para respirar junto', cor: '#5aa7e6', Jogo: Respirar },
-  { id: 'bolhas', emoji: '🔵', img: imgBolhas, nota: 659.25, t: 'Bolhas', d: 'Toque nas bolhas para estourar, sem pressa', cor: '#7c8cf0', Jogo: Bolhas },
-  { id: 'memoria', emoji: '🃏', img: imgMemoria, nota: 783.99, t: 'Jogo da memória', d: 'Encontre os pares de figuras', cor: '#2a9d8f', Jogo: Memoria },
-  { id: 'cores', emoji: '🧺', img: imgCores, nota: 880, t: 'Separar cores', d: 'Coloque cada forma no cesto da mesma cor', cor: '#e5484d', Jogo: Cores },
-  { id: 'pintar', emoji: '🎨', img: imgPintar, nota: 1046.5, t: 'Pintar', d: 'Desenhe, pinte e use carimbos', cor: '#8e4ec6', Jogo: Pintar },
-  { id: 'piano', emoji: '🎹', img: imgPiano, nota: 1174.66, t: 'Piano de cores', d: 'Toque notas suaves ou siga a música', cor: '#30a46c', Jogo: Piano },
+  { id: 'sentimentos', emoji: '😊', nota: 523.25, t: 'Como estou', d: 'Mostre como você se sente e do que precisa', cor: '#f5a524', Jogo: Sentimentos },
+  { id: 'respirar', emoji: '🌬️', nota: 587.33, t: 'Respirar', d: 'Uma bola que cresce e diminui para respirar junto', cor: '#5aa7e6', Jogo: Respirar },
+  { id: 'bolhas', emoji: '🔵', nota: 659.25, t: 'Bolhas', d: 'Toque nas bolhas para estourar, sem pressa', cor: '#7c8cf0', Jogo: Bolhas },
+  { id: 'memoria', emoji: '🃏', nota: 783.99, t: 'Jogo da memória', d: 'Encontre os pares de figuras', cor: '#2a9d8f', Jogo: Memoria },
+  { id: 'cores', emoji: '🧺', nota: 880, t: 'Separar cores', d: 'Coloque cada forma no cesto da mesma cor', cor: '#e5484d', Jogo: Cores },
+  { id: 'pintar', emoji: '🎨', nota: 1046.5, t: 'Pintar', d: 'Desenhe, pinte e use carimbos', cor: '#8e4ec6', Jogo: Pintar },
+  { id: 'piano', emoji: '🎹', nota: 1174.66, t: 'Piano de cores', d: 'Toque notas suaves ou siga a música', cor: '#30a46c', Jogo: Piano },
 ];
 
 /** Ao tocar: o card "afunda" por um instante (para a criança ver que funcionou) e depois abre. Sem animação, abre na hora. */
@@ -97,8 +90,8 @@ export function Sala() {
             onClick={(e) => abrirCard(e, a.nota)}
             style={{ '--cor': a.cor } as React.CSSProperties}
           >
-            <span className="sala-arte">
-              <img src={a.img} width={512} height={512} alt="" decoding="async" draggable={false} />
+            <span className="sala-emoji" aria-hidden="true">
+              {a.emoji}
             </span>
             <b>{a.t}</b>
             <span className="small muted">{a.d}</span>

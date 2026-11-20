@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.16.1 — 19/11/2026
+- [Associados] Sala de acolhimento: os cartões voltaram a mostrar os emojis no lugar das ilustrações. A reação suave ao toque e a nota de cada cartão continuam.
+
 ## 1.16.0 — 09/11/2026
 - [Associados] Em Meus dados, "Excluir minha conta": o próprio sócio apaga a conta e os dados dele, confirmando com a senha.
 - Política de privacidade explicando o que a UPPA guarda e com quem compartilha, com link em "Sobre o app" e na ficha de inscrição.
