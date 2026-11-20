@@ -659,13 +659,22 @@ function Usuarios({ admin, eu }: { admin: boolean; eu: Usuario }) {
 /** E-mail da pessoa: é para ele que vai o código de "Esqueci minha senha". */
 function MeuEmail({ usuario }: { usuario: Usuario }) {
   const [email, setEmail] = useState(usuario.email ?? '');
+  // O que está guardado no servidor (o aviso segue isto, não o que foi digitado ou preenchido pelo navegador).
+  const [salvo, setSalvo] = useState(usuario.email ?? '');
+  const normal = email.trim().toLowerCase();
   const { ocupado, rodar } = useAcao();
   return (
     <form
       className="card stack"
       onSubmit={(e) => {
         e.preventDefault();
-        rodar(() => api.put('/admin/email', { email }), email ? 'E-mail salvo.' : 'E-mail removido.');
+        rodar(() => api.put('/admin/email', { email: normal }), normal ? 'E-mail salvo.' : 'E-mail removido.').then((ok) => {
+          if (ok) {
+            setSalvo(normal);
+            setEmail(normal);
+            usuario.email = normal || null;
+          }
+        });
       }}
     >
       <h2>Meu e-mail</h2>
@@ -675,7 +684,15 @@ function MeuEmail({ usuario }: { usuario: Usuario }) {
       <Campo rotulo="E-mail">
         <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="seu@email.com" />
       </Campo>
-      {!usuario.email && <div className="alert warn">Você ainda não cadastrou um e-mail: sem ele, não dá para recuperar a senha sozinho(a).</div>}
+      {normal !== salvo ? (
+        <div className="alert info">Clique em "Salvar e-mail" para guardar{salvo ? ' a mudança' : ''}.</div>
+      ) : salvo ? (
+        <div className="alert ok">
+          <Icone nome="check" /> E-mail guardado. Se esquecer a senha, o código chega em <b>{salvo}</b>.
+        </div>
+      ) : (
+        <div className="alert warn">Você ainda não cadastrou um e-mail: sem ele, não dá para recuperar a senha sozinho(a).</div>
+      )}
       <div>
         <button className="btn sec" disabled={ocupado}>
           Salvar e-mail

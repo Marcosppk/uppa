@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.17.1 — 19/11/2026
+- [Financeiro] "Meu e-mail": depois de salvar, o aviso de e-mail não cadastrado some e aparece a confirmação de onde o código vai chegar.
+
 ## 1.17.0 — 19/11/2026
 - "Esqueci minha senha" nas telas de entrada: chega um código de 6 números no e-mail do cadastro (vale 15 minutos); com ele você cria uma senha nova e já entra no app. Os outros aparelhos conectados saem da conta.
 - [Financeiro] Em Ajustes, "Meu e-mail": é para ele que vai o código se você esquecer a senha.
