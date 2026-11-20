@@ -121,6 +121,7 @@ for (const sql of [
   // Tour do primeiro acesso e "o que há de novo" (1.10): guardados por pessoa, valem em qualquer aparelho.
   'ALTER TABLE socios ADD COLUMN tour_visto INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE socios ADD COLUMN versao_vista TEXT',
+  "ALTER TABLE socios ADD COLUMN forma_pagamento TEXT NOT NULL DEFAULT 'pix'",
   'ALTER TABLE usuarios ADD COLUMN tour_visto INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE usuarios ADD COLUMN versao_vista TEXT',
   'ALTER TABLE usuarios ADD COLUMN cargo TEXT',

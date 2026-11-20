@@ -29,6 +29,7 @@ export function MinhasMensalidades({ eu, aoMudar }: { eu: Eu; aoMudar: () => voi
     <>
       <h1>Mensalidades</h1>
       {eu.socio.isencao && <div className="alert ok">Você é isento da mensalidade.</div>}
+      {!eu.socio.isencao && <FormaPagamento eu={eu} aoMudar={aoMudar} />}
       {abertas.length > 0 && (
         <p className="muted">
           Em aberto: <b>{dinheiro(abertas.reduce((t, m) => t + m.valor, 0))}</b>
@@ -76,6 +77,45 @@ export function MinhasMensalidades({ eu, aoMudar }: { eu: Eu; aoMudar: () => voi
   );
 }
 
+/** Pix (padrão) ou cartão de crédito: decide o que aparece primeiro na hora de pagar. */
+function FormaPagamento({ eu, aoMudar }: { eu: Eu; aoMudar: () => void }) {
+  const [forma, setForma] = useState<'pix' | 'cartao'>(eu.socio.forma_pagamento === 'cartao' ? 'cartao' : 'pix');
+  const { ocupado, rodar } = useAcao();
+  const temCartao = !!eu.cartao;
+  const ex = eu.cartao?.exemplo;
+  const escolher = (f: 'pix' | 'cartao') => {
+    if (f === forma) return;
+    rodar(() => api.put('/associado/forma-pagamento', { forma: f }), f === 'cartao' ? 'Pronto: suas mensalidades vão abrir no cartão de crédito.' : 'Pronto: suas mensalidades vão abrir no Pix.').then((ok) => {
+      if (ok) {
+        setForma(f);
+        aoMudar();
+      }
+    });
+  };
+  return (
+    <div className="card stack forma-pagamento">
+      <div className="row between" style={{ flexWrap: 'wrap', gap: 10 }}>
+        <b>Forma de pagamento</b>
+        <div className="seg" role="group" aria-label="Forma de pagamento">
+          <button type="button" aria-pressed={forma === 'pix'} disabled={ocupado} onClick={() => escolher('pix')}>
+            Pix
+          </button>
+          <button type="button" aria-pressed={forma === 'cartao'} disabled={ocupado || (!temCartao && forma !== 'cartao')} onClick={() => escolher('cartao')}>
+            Cartão de crédito
+          </button>
+        </div>
+      </div>
+      <span className="muted small">
+        {!temCartao
+          ? 'Pix é a forma padrão e não tem taxa. A UPPA ainda não oferece pagamento com cartão de crédito.'
+          : forma === 'pix'
+            ? 'Pix é a forma padrão e não tem taxa. Prefere o cartão? Toque em "Cartão de crédito".'
+            : `No cartão, a taxa da operadora é paga por você${ex ? `: a mensalidade de ${dinheiro(ex.valor)} fica ${dinheiro(ex.total)}` : ''}. O Pix continua disponível na hora de pagar.`}
+      </span>
+    </div>
+  );
+}
+
 function Pagar({ m, eu, aoFechar, aoInformar }: { m: Mensalidade; eu: Eu; aoFechar: () => void; aoInformar: () => void }) {
   const qr = useQr(m.pix ?? null);
   const toast = useToast();
@@ -83,7 +123,10 @@ function Pagar({ m, eu, aoFechar, aoInformar }: { m: Mensalidade; eu: Eu; aoFech
   const { ocupado, rodar } = useAcao();
   // Pix do Sicredi: QR próprio da mensalidade e baixa automática. Se falhar, volta ao PIX comum + "Já paguei".
   const [semAutomatico, setSemAutomatico] = useState(false);
-  const automatico = !!m.pix_auto && !semAutomatico;
+  // Quem escolheu cartão vê o cartão primeiro (o Pix fica a um toque). Sem cartão disponível, continua o Pix.
+  const cartaoPrimeiro = eu.socio.forma_pagamento === 'cartao' && !!m.cartao;
+  const [verPix, setVerPix] = useState(false);
+  const automatico = !!m.pix_auto && !semAutomatico && (!cartaoPrimeiro || verPix);
 
   const copiar = async () => {
     try {
@@ -100,6 +143,13 @@ function Pagar({ m, eu, aoFechar, aoInformar }: { m: Mensalidade; eu: Eu; aoFech
         <p className="center" style={{ fontSize: '1.6rem', fontWeight: 700, margin: 0 }}>
           {dinheiro(m.valor)}
         </p>
+        {cartaoPrimeiro && <PagarCartao m={m} />}
+        {cartaoPrimeiro && !verPix ? (
+          <button type="button" className="btn ghost block" onClick={() => setVerPix(true)}>
+            Prefiro pagar com Pix desta vez
+          </button>
+        ) : (
+          <>
         {automatico ? (
           <PixAutomatico m={m} recebedor={eu.associacao.pix_nome} aoPagar={aoInformar} aoFalhar={() => setSemAutomatico(true)} />
         ) : m.pix ? (
@@ -129,7 +179,9 @@ function Pagar({ m, eu, aoFechar, aoInformar }: { m: Mensalidade; eu: Eu; aoFech
             </button>
           </>
         )}
-        {m.cartao && (
+          </>
+        )}
+        {m.cartao && !cartaoPrimeiro && (
           <>
             <p className="muted small center" style={{ margin: '8px 0 0' }}>
               ou

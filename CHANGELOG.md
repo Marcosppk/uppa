@@ -2,6 +2,11 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.19.0 — 19/11/2026
+- [Associados] Em Mensalidades, "Forma de pagamento": Pix (padrão, sem taxa) ou cartão de crédito. Quem escolhe cartão vê o cartão primeiro na hora de pagar, com a taxa explicada; o Pix continua a um toque.
+- [Associados] O cartão só pode ser escolhido quando a UPPA oferece pagamento com cartão.
+- [Financeiro] Na ficha do sócio (aba Mensalidades), a forma de pagamento aparece e pode ser mudada pela tesouraria.
+
 ## 1.18.0 — 19/11/2026
 - [Financeiro] Cópias de segurança: no lugar da lista, o botão "Restaurar uma cópia". Você escolhe a data, confirma com a sua senha e o sistema volta a como estava, sem precisar desligar o servidor.
 - [Financeiro] Antes de restaurar, o estado atual é guardado numa cópia, para poder desfazer. Quem existia na cópia continua conectado.

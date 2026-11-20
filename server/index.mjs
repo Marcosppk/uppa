@@ -13,7 +13,7 @@ import { listarCopias, fazerCopia, caminhoCopia, iniciarCopias, restaurarCopia, 
 import { lerNotificacoes, gravarNotificacoes, avisarNovaInscricao, testarNotificacoes, emailConfigurado } from './notificar.mjs';
 import { rotasRecuperar } from './recuperar.mjs';
 import { rotasArquivos, fotoDe, fotosDe } from './arquivos.mjs';
-import { rotasMercadoPago, cartaoParaSocio } from './mercadopago.mjs';
+import { rotasMercadoPago, cartaoParaSocio, cartaoAtivo, totalCartao } from './mercadopago.mjs';
 import { rotasSicredi, pixSicrediAtivo } from './sicredi.mjs';
 import { rotasAgenda } from './agenda.mjs';
 import { rotasMensagens, naoLidasDoSocio, naoLidasDaDiretoria } from './mensagens.mjs';
@@ -256,6 +256,16 @@ app.post('/api/associado/login', rota((req) => {
 const assoc = express.Router();
 assoc.use(exigir('socio'));
 
+// Forma de pagamento preferida: Pix (padrão) ou cartão de crédito (só se a UPPA oferece cartão).
+const FORMAS = ['pix', 'cartao'];
+function mudarForma(id, forma) {
+  if (!FORMAS.includes(forma)) throw erro(400, 'Forma de pagamento inválida.');
+  if (forma === 'cartao' && !cartaoAtivo()) throw erro(409, 'A UPPA ainda não oferece pagamento com cartão de crédito.');
+  if (!db.prepare('UPDATE socios SET forma_pagamento = ? WHERE id = ?').run(forma, id).changes) throw erro(404, 'Sócio não encontrado.');
+  return { forma_pagamento: forma };
+}
+assoc.put('/forma-pagamento', rota((req) => mudarForma(req.socioId, req.body?.forma)));
+
 assoc.get('/me', rota((req) => {
   const socio = buscarSocio(req.socioId);
   if (socio.status === 'ativo') gerarMensalidadesDoSocio(socio);
@@ -268,6 +278,8 @@ assoc.get('/me', rota((req) => {
     carteirinha: socio.matricula ? codigoCarteirinha(socio, segredo) : null,
     mensalidades: mensalidades.map(({ pix_copia, pix_e2e, ...m }) => ({ ...m, pix: m.status === 'pendente' ? pagamentoPix(m, socio) : null, pix_auto: pixAuto && ['pendente', 'informada'].includes(m.status), cartao: cartaoParaSocio(m) })),
     associacao: { nome: c.nome_associacao, email: c.email_associacao, pix_chave: c.pix_chave, pix_nome: c.pix_nome, campanhas: c.campanhas !== '0' },
+    // Cartão: se a UPPA oferece e quanto fica a mensalidade do sócio no cartão (a taxa é do sócio).
+    cartao: cartaoAtivo() && socio.valor_mensal > 0 ? { exemplo: { valor: socio.valor_mensal, ...totalCartao(socio.valor_mensal) } } : cartaoAtivo() ? { exemplo: null } : null,
     comemoracoes: comemoracoesDoSocio(socio),
     nao_lidas: naoLidasDoSocio(socio.id),
   };
@@ -448,6 +460,7 @@ adm.post('/socios/:id/aprovar', soDiretoria, rota((req) => {
   return atualizarSocio(s.id, { ...publicar(s), status: 'ativo' }, { admin: true });
 }));
 
+adm.put('/socios/:id/forma-pagamento', rota((req) => mudarForma(Number(req.params.id), req.body?.forma)));
 adm.post('/socios/:id/redefinir-senha', rota((req) => {
   db.prepare('UPDATE socios SET senha_hash = NULL WHERE id = ?').run(req.params.id);
   db.prepare("DELETE FROM sessoes WHERE tipo = 'socio' AND ref_id = ?").run(req.params.id);

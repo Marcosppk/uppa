@@ -155,6 +155,22 @@ export function FichaSocio({ id, usuario, abaInicial }: { id: string; usuario: U
         </>
       ) : (
         <div className="card">
+          <div className="row" style={{ marginBottom: 12 }}>
+            <Campo rotulo="Forma de pagamento" ajuda="O sócio também pode mudar no app. No cartão, a taxa é dele.">
+              <select
+                className="input"
+                value={socio!.forma_pagamento === 'cartao' ? 'cartao' : 'pix'}
+                disabled={ocupado}
+                onChange={(e) => {
+                  const forma = e.target.value;
+                  rodar(() => api.put(`/admin/socios/${id}/forma-pagamento`, { forma }), forma === 'cartao' ? 'Forma de pagamento: cartão de crédito.' : 'Forma de pagamento: Pix.').then(recarregar);
+                }}
+              >
+                <option value="pix">Pix (padrão)</option>
+                <option value="cartao">Cartão de crédito</option>
+              </select>
+            </Campo>
+          </div>
           <div className="row" style={{ marginBottom: 8 }}>
             <Campo rotulo="Lançar mensalidade do mês">
               <CampoMes valor={comp} aoMudar={setComp} />

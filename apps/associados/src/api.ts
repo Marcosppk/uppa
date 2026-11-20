@@ -8,6 +8,8 @@ export interface Eu {
   carteirinha: string | null;
   mensalidades: Mensalidade[];
   associacao: { nome: string; email: string; pix_chave: string; pix_nome: string; campanhas: boolean };
+  /** A UPPA oferece cartão? (null = não) e quanto fica a mensalidade no cartão. */
+  cartao: { exemplo: { valor: number; total: number; taxa: number } | null } | null;
   /** Mensagens da diretoria ainda não lidas. */
   nao_lidas: number;
   /** Aniversários da família e datas da causa autista que caem hoje. */

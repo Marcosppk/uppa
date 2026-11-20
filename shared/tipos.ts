@@ -8,6 +8,8 @@ export interface Autista {
 
 export interface Socio {
   id: number;
+  /** Forma de pagamento preferida da mensalidade (padrão: Pix). */
+  forma_pagamento?: 'pix' | 'cartao';
   matricula: number | null;
   status: 'pendente' | 'ativo' | 'inativo';
   inscrito_em: string;

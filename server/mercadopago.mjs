@@ -29,6 +29,9 @@ export function totalCartao(valor, { pct, fixa } = config()) {
 }
 
 /** O que o app do sócio precisa saber para mostrar o botão do cartão. */
+/** A associação oferece cartão (Mercado Pago ligado e com token)? */
+export const cartaoAtivo = () => config().ativo;
+
 export function cartaoParaSocio(m) {
   const c = config();
   if (!c.ativo || m.status !== 'pendente' || !(m.valor > 0)) return null;
