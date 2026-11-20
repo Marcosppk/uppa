@@ -2,6 +2,10 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.18.0 — 19/11/2026
+- [Financeiro] Cópias de segurança: no lugar da lista, o botão "Restaurar uma cópia". Você escolhe a data, confirma com a sua senha e o sistema volta a como estava, sem precisar desligar o servidor.
+- [Financeiro] Antes de restaurar, o estado atual é guardado numa cópia, para poder desfazer. Quem existia na cópia continua conectado.
+
 ## 1.17.1 — 19/11/2026
 - [Financeiro] "Meu e-mail": depois de salvar, o aviso de e-mail não cadastrado some e aparece a confirmação de onde o código vai chegar.
 

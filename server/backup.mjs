@@ -35,7 +35,13 @@ export function listarCopias() {
 /** Copia o banco com VACUUM INTO (cópia consistente mesmo com o sistema em uso) e confere a integridade. */
 export function fazerCopia(tipo = 'manual') {
   fs.mkdirSync(PASTA, { recursive: true });
-  const nome = `uppa-${tipo}-${agoraLocal().replace(' ', '_').replace(/:/g, '')}.db`;
+  // Nome pela hora (até o segundo); se já existir uma cópia nesse segundo, usa o segundo seguinte (nunca sobrescreve).
+  let t = Date.now();
+  let nome;
+  do {
+    nome = `uppa-${tipo}-${new Date(t).toLocaleString('sv-SE', { timeZone: 'America/Boa_Vista' }).replace(' ', '_').replace(/:/g, '')}.db`;
+    t += 1000;
+  } while (fs.existsSync(path.join(PASTA, nome)));
   const destino = path.join(PASTA, nome);
   const tmp = `${destino}.tmp`;
   fs.rmSync(tmp, { force: true });
@@ -83,6 +89,69 @@ export function caminhoCopia(nome) {
   const p = path.join(PASTA, nome);
   if (!fs.existsSync(p)) throw erro(404, 'Cópia não encontrada.');
   return p;
+}
+
+// Ao restaurar, ficam como estão: as sessões abertas (quem ainda existe na cópia continua conectado)
+// e os códigos de "esqueci minha senha" (são apagados).
+const NAO_RESTAURAR = new Set(['sessoes', 'recuperacoes']);
+const nomeSql = (t) => `"${String(t).replace(/"/g, '""')}"`;
+
+/**
+ * Volta o banco para uma cópia, sem desligar o servidor:
+ * 1) confere a cópia; 2) guarda o estado atual (cópia "antes", para poder desfazer);
+ * 3) numa transação só, troca o conteúdo de cada tabela pelo da cópia (colunas novas ficam com o valor padrão).
+ * Os ids nunca se repetem (AUTOINCREMENT), então quem existe na cópia é a mesma pessoa: a sessão dela continua;
+ * a de quem não existe na cópia é encerrada.
+ */
+export function restaurarCopia(nome) {
+  const origem = caminhoCopia(nome);
+  const danificada = () => erro(400, 'Esta cópia está danificada e não pode ser usada.');
+  let tabelasCopia;
+  let teste;
+  try {
+    teste = new DatabaseSync(origem, { readOnly: true });
+    const verificacao = Object.values(teste.prepare('PRAGMA quick_check').get())[0];
+    if (verificacao !== 'ok') throw danificada();
+    tabelasCopia = new Set(teste.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name));
+  } catch (e) {
+    throw e?.status ? e : danificada(); // arquivo que nem é banco de dados
+  } finally {
+    teste?.close();
+  }
+  if (!tabelasCopia.has('socios') || !tabelasCopia.has('usuarios')) throw erro(400, 'Este arquivo não é uma cópia do UPPA.');
+
+  const antes = fazerCopia('antes');
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec(`ATTACH DATABASE '${origem.replace(/'/g, "''")}' AS copia`);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const atuais = db.prepare("SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name);
+      for (const t of atuais) {
+        if (NAO_RESTAURAR.has(t)) continue;
+        db.exec(`DELETE FROM main.${nomeSql(t)}`);
+        if (!tabelasCopia.has(t)) continue;
+        const naCopia = new Set(db.prepare(`PRAGMA copia.table_info(${nomeSql(t)})`).all().map((c) => c.name));
+        const colunas = db.prepare(`PRAGMA main.table_info(${nomeSql(t)})`).all().map((c) => c.name).filter((c) => naCopia.has(c)).map(nomeSql).join(', ');
+        if (colunas) db.exec(`INSERT INTO main.${nomeSql(t)} (${colunas}) SELECT ${colunas} FROM copia.${nomeSql(t)}`);
+      }
+      // Contadores dos ids: os da cópia (os ids criados depois dela podem voltar a ser usados, por gente nova).
+      db.exec('DELETE FROM main.sqlite_sequence');
+      if (tabelasCopia.has('sqlite_sequence')) db.exec('INSERT INTO main.sqlite_sequence (name, seq) SELECT name, seq FROM copia.sqlite_sequence');
+      db.exec("DELETE FROM sessoes WHERE (tipo = 'admin' AND ref_id NOT IN (SELECT id FROM usuarios)) OR (tipo = 'socio' AND ref_id NOT IN (SELECT id FROM socios))");
+      db.exec('DELETE FROM recuperacoes');
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  } finally {
+    db.exec('DETACH DATABASE copia');
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+  const m = NOME.exec(nome);
+  console.log(`Cópia restaurada: ${nome} (estado anterior guardado em ${antes.nome})`);
+  return { restaurada: { nome, data: m[2], hora: `${m[3]}:${m[4]}` }, antes: antes.nome };
 }
 
 export function rotinaDeCopias() {

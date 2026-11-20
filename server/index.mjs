@@ -9,7 +9,7 @@ import { soDigitos, hashSenha, conferirSenha, novoToken, codigoCarteirinha, pixC
 import { publicar, buscarSocio, criarSocio, atualizarSocio } from './socios.mjs';
 import { importarCsv, importarDeLink } from './importar.mjs';
 import { anexosDoAviso, salvarAnexo, enviarAnexo, MAX_VIDEO } from './anexos.mjs';
-import { listarCopias, fazerCopia, caminhoCopia, iniciarCopias, PASTA as PASTA_COPIAS } from './backup.mjs';
+import { listarCopias, fazerCopia, caminhoCopia, iniciarCopias, restaurarCopia, PASTA as PASTA_COPIAS } from './backup.mjs';
 import { lerNotificacoes, gravarNotificacoes, avisarNovaInscricao, testarNotificacoes, emailConfigurado } from './notificar.mjs';
 import { rotasRecuperar } from './recuperar.mjs';
 import { rotasArquivos, fotoDe, fotosDe } from './arquivos.mjs';
@@ -660,6 +660,13 @@ adm.post('/notificacoes/teste', soAdmin, rota((req) => testarNotificacoes(endere
 // ---- Cópias de segurança (só administradores) ----
 adm.get('/copias', soAdmin, rota(() => ({ pasta: PASTA_COPIAS, copias: listarCopias() })));
 adm.post('/copias', soAdmin, rota(() => fazerCopia('manual')));
+// Restaurar: só presidência/administrador, confirmando com a própria senha.
+adm.post('/copias/:nome/restaurar', soAdmin, rota((req) => {
+  contarTentativa(`restaurar:${req.ip}:${req.usuario.id}`);
+  const u = db.prepare('SELECT senha_hash FROM usuarios WHERE id = ?').get(req.usuario.id);
+  if (!conferirSenha(req.body?.senha ?? '', u.senha_hash)) throw erro(403, 'Senha incorreta.');
+  return restaurarCopia(req.params.nome);
+}));
 adm.get('/copias/:nome', soAdmin, rota((req, res) => {
   const p = caminhoCopia(req.params.nome);
   return new Promise((ok, falha) => res.download(p, req.params.nome, (e) => (e ? falha(e) : ok())));

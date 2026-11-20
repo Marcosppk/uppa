@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useDados, Estado, Campo, CampoSenha, useAcao, Icone, useToast } from '@shared/ui';
+import { useDados, Estado, Campo, CampoSenha, useAcao, Icone, useToast, Modal } from '@shared/ui';
 import { api, nomePapel, PAPEIS, podeTudo, type Usuario } from './api';
 import { PainelAcessibilidade } from '@shared/acessibilidade';
 import { SobreVersao } from '@shared/Novidades';
@@ -263,10 +263,11 @@ interface Copia {
 const TIPO_COPIA = { auto: 'Automática do dia', manual: 'Feita em Ajustes', antes: 'Antes de importar ou restaurar' };
 const tamanho = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
-/** Cópias de segurança do banco: lista, cópia na hora e download. */
+/** Cópias de segurança do banco: cópia na hora e restaurar uma cópia anterior. */
 function CopiasSeguranca() {
   const { dados, erro, recarregar } = useDados(() => api.get<{ pasta: string; copias: Copia[] }>('/admin/copias'));
   const { ocupado, rodar } = useAcao();
+  const [restaurar, setRestaurar] = useState(false);
   const ultima = dados?.copias[0];
   return (
     <div className="card stack">
@@ -291,46 +292,101 @@ function CopiasSeguranca() {
             <button className="btn" disabled={ocupado} onClick={() => rodar(() => api.post('/admin/copias'), 'Cópia de segurança feita e verificada.').then(recarregar)}>
               {ocupado ? 'Copiando…' : 'Fazer uma cópia agora'}
             </button>
+            {dados.copias.length > 0 && (
+              <button className="btn sec" disabled={ocupado} onClick={() => setRestaurar(true)}>
+                Restaurar uma cópia…
+              </button>
+            )}
           </div>
-          {dados.copias.length > 0 && (
-            <div className="table-wrap">
-              <table className="t">
-                <caption className="sr-only">Cópias de segurança guardadas</caption>
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Tipo</th>
-                    <th className="r">Tamanho</th>
-                    <th>
-                      <span className="sr-only">Baixar</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dados.copias.slice(0, 15).map((c) => (
-                    <tr key={c.nome}>
-                      <td className="num" style={{ whiteSpace: 'nowrap' }}>
-                        {c.data.split('-').reverse().join('/')} {c.hora}
-                      </td>
-                      <td className="small">{TIPO_COPIA[c.tipo]}</td>
-                      <td className="r small num">{tamanho(c.tamanho)}</td>
-                      <td className="r">
-                        <button className="btn ghost sm" disabled={ocupado} onClick={() => rodar(() => api.baixar(`/admin/copias/${c.nome}`, c.nome))} aria-label={`Baixar a cópia de ${c.data.split('-').reverse().join('/')} ${c.hora}`}>
-                          <Icone nome="baixar" /> Baixar
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {restaurar && <RestaurarCopia copias={dados.copias} aoFechar={() => setRestaurar(false)} />}
           <p className="muted small" style={{ margin: 0 }}>
-            O arquivo baixado tem os dados pessoais de todos os sócios (CPF, saúde): guarde em lugar seguro. Para voltar o sistema a uma cópia, peça ao responsável pelo servidor (script <code>restaurar-copia.ps1</code>); antes de restaurar, o estado atual é guardado também.
+            {dados.copias.length} cópia(s) guardada(s). Precisa voltar o sistema para como ele estava num dia anterior? Use "Restaurar uma cópia": antes de restaurar, o estado atual também é guardado, então dá para desfazer.
           </p>
         </>
       )}
     </div>
+  );
+}
+
+const quando = (c: Copia) => `${c.data.split('-').reverse().join('/')} às ${c.hora}`;
+
+/** Escolher uma cópia e voltar o sistema para ela (confirmando com a senha). */
+function RestaurarCopia({ copias, aoFechar }: { copias: Copia[]; aoFechar: () => void }) {
+  const [nome, setNome] = useState(copias[0].nome);
+  const [senha, setSenha] = useState('');
+  const [erro, setErro] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [feito, setFeito] = useState<string | null>(null);
+  const toast = useToast();
+  const c = copias.find((x) => x.nome === nome)!;
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErro('');
+    setOcupado(true);
+    try {
+      await api.post(`/admin/copias/${nome}/restaurar`, { senha });
+      setFeito(quando(c));
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+  if (feito)
+    return (
+      <Modal titulo="Cópia restaurada" aoFechar={() => location.reload()}>
+        <div className="stack">
+          <div className="alert ok" role="status">
+            <Icone nome="check" /> O sistema voltou a como estava em <b>{feito}</b>.
+          </div>
+          <p className="muted" style={{ margin: 0 }}>
+            O estado de antes da restauração foi guardado como uma cópia "Antes de importar ou restaurar". Se precisar desfazer, restaure essa cópia.
+          </p>
+          <button className="btn block" onClick={() => location.reload()}>
+            Recarregar o sistema
+          </button>
+        </div>
+      </Modal>
+    );
+  return (
+    <Modal titulo="Restaurar uma cópia" aoFechar={aoFechar}>
+      <form className="stack" onSubmit={enviar}>
+        <Campo rotulo="Voltar o sistema para">
+          <select className="input" value={nome} onChange={(e) => setNome(e.target.value)}>
+            {copias.map((x) => (
+              <option key={x.nome} value={x.nome}>
+                {quando(x)} — {TIPO_COPIA[x.tipo].toLowerCase()} ({tamanho(x.tamanho)})
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <div className="alert warn">
+          Tudo o que foi feito <b>depois de {quando(c)}</b> será desfeito: sócios, mensalidades, caixa, avisos, mensagens e ajustes voltam a como estavam. Antes de restaurar, o estado de agora é guardado numa cópia, para você poder desfazer.
+        </div>
+        <Campo rotulo="Sua senha, para confirmar">
+          <CampoSenha value={senha} onChange={(e) => setSenha(e.target.value)} required autoComplete="current-password" />
+        </Campo>
+        {erro && <div className="alert bad">{erro}</div>}
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn danger" disabled={ocupado || !senha}>
+            {ocupado ? 'Restaurando…' : 'Restaurar esta cópia'}
+          </button>
+          <button type="button" className="btn ghost" disabled={ocupado} onClick={aoFechar}>
+            Cancelar
+          </button>
+          <span className="sp" />
+          <button
+            type="button"
+            className="btn ghost sm"
+            disabled={ocupado}
+            onClick={() => api.baixar(`/admin/copias/${nome}`, nome).catch((e) => toast((e as Error).message))}
+            title="O arquivo tem os dados pessoais de todos os sócios: guarde em lugar seguro."
+          >
+            <Icone nome="baixar" /> Baixar esta cópia
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
