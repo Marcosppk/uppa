@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.19.1 — 19/11/2026
+- [Financeiro] Ajustes → Pagamento com cartão mostra para qual conta do Mercado Pago vai o dinheiro (nome, CNPJ ou CPF e e-mail), com aviso se for uma conta de pessoa física.
+
 ## 1.19.0 — 19/11/2026
 - [Associados] Em Mensalidades, "Forma de pagamento": Pix (padrão, sem taxa) ou cartão de crédito. Quem escolhe cartão vê o cartão primeiro na hora de pagar, com a taxa explicada; o Pix continua a um toque.
 - [Associados] O cartão só pode ser escolhido quando a UPPA oferece pagamento com cartão.

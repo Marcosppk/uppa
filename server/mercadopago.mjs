@@ -71,11 +71,38 @@ async function conferirPagamento(pagamentoId, darBaixa) {
   return true;
 }
 
+/**
+ * Quem é o dono da conta do Mercado Pago do token (é para essa conta que vai o dinheiro do cartão).
+ * CNPJ aparece inteiro (é público); CPF aparece mascarado.
+ */
+function resumoConta(u) {
+  const tipo = String(u?.identification?.type ?? '').toUpperCase() || null;
+  const num = String(u?.identification?.number ?? '').replace(/\D/g, '');
+  const documento =
+    tipo === 'CNPJ' && num.length === 14
+      ? `${num.slice(0, 2)}.${num.slice(2, 5)}.${num.slice(5, 8)}/${num.slice(8, 12)}-${num.slice(12)}`
+      : tipo === 'CPF' && num.length === 11
+        ? `***.${num.slice(3, 6)}.${num.slice(6, 9)}-**`
+        : num || null;
+  const nome = String(u?.company?.brand_name || u?.company?.corporate_name || [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.nickname || '').trim() || null;
+  return { id: u?.id ?? null, nome, email: u?.email ?? null, apelido: u?.nickname ?? null, documento_tipo: tipo, documento };
+}
+
 export function rotasMercadoPago({ app, assoc, adm, soAdmin, rota, darBaixa }) {
   // Ajustes (só administradores): token nunca volta para a tela.
-  adm.get('/cartao', soAdmin, rota(() => {
-    const c = lerConfig();
-    return { ativo: c.mp_ativo === '1', tem_token: !!c.mp_token, taxa_pct: Number(c.mp_taxa_pct ?? 4.98), taxa_fixa: Number(c.mp_taxa_fixa ?? 0) };
+  adm.get('/cartao', soAdmin, rota(async () => {
+    let c = lerConfig();
+    if (c.mp_token && !c.mp_conta) {
+      try {
+        gravar.run('mp_conta', JSON.stringify(resumoConta(await mp('/users/me'))));
+        c = lerConfig();
+      } catch {}
+    }
+    let conta = null;
+    try {
+      conta = c.mp_conta ? JSON.parse(c.mp_conta) : null;
+    } catch {}
+    return { ativo: c.mp_ativo === '1', tem_token: !!c.mp_token, taxa_pct: Number(c.mp_taxa_pct ?? 4.98), taxa_fixa: Number(c.mp_taxa_fixa ?? 0), conta };
   }));
   adm.put('/cartao', soAdmin, rota(async (req) => {
     const d = req.body ?? {};
@@ -86,8 +113,9 @@ export function rotasMercadoPago({ app, assoc, adm, soAdmin, rota, darBaixa }) {
     const token = String(d.token ?? '').trim();
     if (token) {
       if (!/^(APP_USR|TEST)-/.test(token)) throw erro(400, 'O Access Token do Mercado Pago começa com APP_USR- (ou TEST- para testes).');
-      await mp('/users/me', { token }); // confere se o token funciona antes de guardar
+      const dono = await mp('/users/me', { token }); // confere se o token funciona antes de guardar
       gravar.run('mp_token', token);
+      gravar.run('mp_conta', JSON.stringify(resumoConta(dono)));
     }
     const ativo = !!d.ativo;
     if (ativo && !lerConfig().mp_token) throw erro(400, 'Informe o Access Token do Mercado Pago para ativar o cartão.');

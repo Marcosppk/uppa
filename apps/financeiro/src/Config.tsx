@@ -506,8 +506,45 @@ function PixSicredi() {
 }
 
 /** Cartão de crédito pelo Mercado Pago, com a taxa repassada ao sócio. */
+interface ContaMp {
+  nome: string | null;
+  email: string | null;
+  apelido: string | null;
+  documento_tipo: string | null;
+  documento: string | null;
+}
+
+/** Para onde vai o dinheiro do cartão: a conta do Mercado Pago dona do token. */
+function ContaQueRecebe({ conta }: { conta: ContaMp }) {
+  const pessoaFisica = conta.documento_tipo === 'CPF';
+  return (
+    <div className={`alert ${pessoaFisica ? 'warn' : 'ok'} stack`} style={{ gap: 6 }}>
+      <b>Os pagamentos com cartão vão para esta conta do Mercado Pago:</b>
+      <span>
+        {conta.nome ?? conta.apelido ?? 'Conta sem nome'}
+        {conta.documento && (
+          <>
+            {' '}
+            · {conta.documento_tipo} {conta.documento}
+          </>
+        )}
+        {conta.email && <> · {conta.email}</>}
+      </span>
+      {pessoaFisica ? (
+        <span>
+          <b>Atenção: é uma conta de pessoa física (CPF).</b> O dinheiro das mensalidades fica com essa pessoa. O certo é usar a conta do Mercado Pago aberta no CNPJ da UPPA.
+        </span>
+      ) : (
+        <span className="small">
+          O dinheiro cai no saldo dessa conta no prazo escolhido no Mercado Pago (na hora, em 14 ou em 30 dias). Para levar à conta bancária da UPPA, use "Transferir" no app do Mercado Pago, para uma conta no mesmo CNPJ.
+        </span>
+      )}
+    </div>
+  );
+}
+
 function PagamentoCartao() {
-  const { dados, erro, recarregar } = useDados(() => api.get<{ ativo: boolean; tem_token: boolean; taxa_pct: number; taxa_fixa: number }>('/admin/cartao'));
+  const { dados, erro, recarregar } = useDados(() => api.get<{ ativo: boolean; tem_token: boolean; taxa_pct: number; taxa_fixa: number; conta: ContaMp | null }>('/admin/cartao'));
   const [f, setF] = useState<{ ativo: boolean; token: string; taxa_pct: string; taxa_fixa: string } | null>(null);
   const { ocupado, rodar } = useAcao();
   useEffect(() => {
@@ -527,13 +564,14 @@ function PagamentoCartao() {
     >
       <h2>Pagamento com cartão (Mercado Pago)</h2>
       <p className="muted" style={{ margin: 0 }}>
-        O sócio paga a mensalidade com cartão no site seguro do Mercado Pago e a baixa é automática. A <b>taxa do cartão é paga pelo sócio</b>: o valor é aumentado para que, descontada a taxa, a associação receba a mensalidade inteira.
+        O sócio paga a mensalidade com cartão no site seguro do Mercado Pago e a baixa é automática. <b>O dinheiro vai para a conta do Mercado Pago dona do Access Token</b> abaixo: use a conta aberta no CNPJ da UPPA. A <b>taxa do cartão é paga pelo sócio</b>: o valor é aumentado para que, descontada a taxa, a associação receba a mensalidade inteira.
       </p>
+      {dados.conta && <ContaQueRecebe conta={dados.conta} />}
       <Campo rotulo="Access Token de produção do Mercado Pago" ajuda={dados.tem_token ? 'Já guardado. Deixe em branco para manter.' : 'No Mercado Pago: Seu negócio → Configurações → Credenciais (começa com APP_USR-).'}>
         <CampoSenha value={f.token} onChange={(e) => setF({ ...f, token: e.target.value })} placeholder={dados.tem_token ? '•••• guardado' : 'APP_USR-…'} autoComplete="new-password" />
       </Campo>
       <div className="grid2">
-        <Campo rotulo="Taxa do cartão (%)" ajuda="A que o Mercado Pago cobra no seu plano (ex.: 4,98 para receber na hora).">
+        <Campo rotulo="Taxa do cartão (%)" ajuda="A do prazo escolhido no Mercado Pago (Seu negócio → Custos → Checkouts). Quanto mais rápido o dinheiro fica disponível, maior a taxa.">
           <input className="input" inputMode="decimal" value={f.taxa_pct} onChange={(e) => setF({ ...f, taxa_pct: e.target.value })} />
         </Campo>
         <Campo rotulo="Taxa fixa por pagamento (R$)" ajuda="Se o seu plano tiver; senão, deixe 0.">
