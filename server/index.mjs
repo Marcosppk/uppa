@@ -555,7 +555,7 @@ adm.delete('/avisos/:id/anexos/:anexo', rota((req) => { db.prepare('DELETE FROM 
 
 // ---- Configurações e usuários ----
 const CHAVES_CONFIG = ['nome_associacao', 'email_associacao', 'valor_ate_2sm', 'valor_acima_2sm', 'pix_chave', 'pix_nome', 'pix_cidade', 'campanhas'];
-adm.get('/config', rota(() => Object.fromEntries(Object.entries(lerConfig()).filter(([k]) => CHAVES_CONFIG.includes(k)))));
+adm.get('/config', rota(() => ({ ...Object.fromEntries(Object.entries(lerConfig()).filter(([k]) => CHAVES_CONFIG.includes(k))), cartao_ativo: cartaoAtivo() })));
 adm.put('/config', soAdmin, rota((req) => {
   const up = db.prepare('INSERT INTO config (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor');
   for (const k of CHAVES_CONFIG) if (k in (req.body ?? {})) up.run(k, String(req.body[k] ?? '').trim());

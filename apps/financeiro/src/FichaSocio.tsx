@@ -13,6 +13,8 @@ import { CampoMes } from '@shared/CampoData';
 interface Cfg {
   valor_ate_2sm: string;
   valor_acima_2sm: string;
+  /** A UPPA oferece cartão (Mercado Pago ligado)? Sem cartão, a forma de pagamento nem aparece. */
+  cartao_ativo?: boolean;
 }
 
 type Aba = 'cadastro' | 'mensalidades' | 'documentos' | 'mensagens';
@@ -155,6 +157,7 @@ export function FichaSocio({ id, usuario, abaInicial }: { id: string; usuario: U
         </>
       ) : (
         <div className="card">
+          {cfg?.cartao_ativo && (
           <div className="row" style={{ marginBottom: 12 }}>
             <Campo rotulo="Forma de pagamento" ajuda="O sócio também pode mudar no app. No cartão, a taxa é dele.">
               <select
@@ -171,6 +174,7 @@ export function FichaSocio({ id, usuario, abaInicial }: { id: string; usuario: U
               </select>
             </Campo>
           </div>
+          )}
           <div className="row" style={{ marginBottom: 8 }}>
             <Campo rotulo="Lançar mensalidade do mês">
               <CampoMes valor={comp} aoMudar={setComp} />

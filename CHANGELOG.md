@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.19.2 — 19/11/2026
+- Enquanto a UPPA não oferece cartão, a escolha "Forma de pagamento" não aparece (nem no app do sócio, nem na ficha do Financeiro): as mensalidades são só pelo Pix.
+
 ## 1.19.1 — 19/11/2026
 - [Financeiro] Ajustes → Pagamento com cartão mostra para qual conta do Mercado Pago vai o dinheiro (nome, CNPJ ou CPF e e-mail), com aviso se for uma conta de pessoa física.
 

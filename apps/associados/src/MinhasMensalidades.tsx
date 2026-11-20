@@ -29,7 +29,7 @@ export function MinhasMensalidades({ eu, aoMudar }: { eu: Eu; aoMudar: () => voi
     <>
       <h1>Mensalidades</h1>
       {eu.socio.isencao && <div className="alert ok">Você é isento da mensalidade.</div>}
-      {!eu.socio.isencao && <FormaPagamento eu={eu} aoMudar={aoMudar} />}
+      {!eu.socio.isencao && eu.cartao && <FormaPagamento eu={eu} aoMudar={aoMudar} />}
       {abertas.length > 0 && (
         <p className="muted">
           Em aberto: <b>{dinheiro(abertas.reduce((t, m) => t + m.valor, 0))}</b>
