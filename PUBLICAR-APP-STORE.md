@@ -60,15 +60,11 @@ Em https://appstoreconnect.apple.com → **Apps → + → New App**, faça uma v
 
 ## 5. Código no GitHub (repositório privado)
 
-1. Em https://github.com/new, crie um repositório **Private** chamado `uppa`, sem README.
-2. Na pasta do projeto, no terminal do VS Code:
+O repositório já existe: `https://github.com/Marcosppk/uppa` (branch `master`). Antes de cada compilação, mande para lá as versões novas:
 
-   ```bash
-   git add -A
-   git commit -m "Versão 1.16.0"
-   git remote add origin https://github.com/SEU-USUARIO/uppa.git
-   git push -u origin master
-   ```
+```bash
+git push origin master
+```
 
 O `.gitignore` já deixa de fora o banco (`*.db`), o `.env`, `node_modules` e as pastas `ios`/`android`, que são geradas.
 
@@ -127,7 +123,7 @@ App Store Connect → UPPA Associados → versão **1.0 Prepare for Submission**
   O app oficial dos sócios da UPPA Roraima — União de Pais e Pessoas Autistas.
 
   • Carteirinha digital com foto e QR Code de verificação.
-  • Mensalidades: veja o que está em aberto e pague por Pix (QR Code ou copia e cola) ou cartão.
+  • Mensalidades: veja o que está em aberto e pague por Pix (QR Code ou copia e cola).
   • Avisos, eventos e o calendário da causa autista, com os aniversários da família.
   • Mensagens diretas com a diretoria.
   • Envie laudos e documentos pela câmera ou em PDF.
@@ -174,8 +170,8 @@ App Store Connect → UPPA Associados → versão **1.0 Prepare for Submission**
 
   Membership dues: members pay a monthly membership fee to the association (a real-world,
   non-profit membership: in-person meetings, support groups and legal advocacy for families).
-  No digital content or features are unlocked by paying. Payment is by Pix (Brazilian instant
-  bank transfer) or by card on Mercado Pago's website, opened in Safari (guideline 3.1.3(e)).
+  No digital content or features are unlocked by paying. Payment is only by Pix (Brazilian instant
+  bank transfer), made in the member's own banking app (guideline 3.1.3(e)).
 
   Account deletion: bottom tab "Meus dados" > scroll to the end > "Excluir minha conta".
   Privacy policy: https://uppa.concordy.dev.br/privacidade
@@ -220,6 +216,6 @@ O servidor (`publicar.ps1`) continua sendo atualizado do jeito de sempre. O app 
 | *No matching profiles found* (Codemagic) | Refaça o "Fetch profiles" do passo 6 e confira se o Bundle ID é exatamente `br.org.uppa.associados`. |
 | *Missing compliance* no TestFlight | Não deveria aparecer, porque o app já declara que não usa criptografia própria. Se aparecer, responda *None of the algorithms mentioned above*. |
 | Recusa **2.1 – App Completeness** | Em geral o servidor estava fora do ar ou a conta de teste não funcionava. Confira as duas coisas e responda no Resolution Center. |
-| Recusa **3.1.1 – In-App Purchase** | Responda no Resolution Center reforçando que a mensalidade é de uma associação real, sem fins lucrativos, e não libera conteúdo digital (3.1.3(e)). Se insistirem, dá para esconder o pagamento por cartão no app do iPhone e deixar só o Pix. |
+| Recusa **3.1.1 – In-App Purchase** | Responda no Resolution Center reforçando que a mensalidade é de uma associação real, sem fins lucrativos, e não libera conteúdo digital (3.1.3(e)). O pagamento é só por Pix, feito no app do banco do sócio. Se a UPPA ligar o cartão no futuro, reveja esta resposta antes de enviar uma versão nova. |
 | Recusa **4.2 – Minimum Functionality** | Destaque nas notas o que é próprio do app: carteirinha com QR, câmera para documentos, sala de acolhimento, compartilhar arquivos. |
 | Recusa **5.1.1(v)** | Mostre o caminho de "Excluir minha conta" nas notas, como no texto do passo 9. |
