@@ -110,7 +110,7 @@ A Apple precisa entrar nos apps para testar. Crie as contas antes de enviar.
 
 App Store Connect → UPPA Associados → versão **1.0 Prepare for Submission**.
 
-**Capturas de tela (obrigatórias):** de 1 a 10 imagens de iPhone **6,9"** (1320 × 2868 ou 1290 × 2796 pixels, em pé). O mais simples é tirar print num iPhone Pro Max ou Plus com o app do TestFlight. Mostre a tela inicial, a carteirinha, as mensalidades, a agenda e a sala de acolhimento, todas com a conta de teste. **Nunca use dados de sócios reais.**
+**Capturas de tela (obrigatórias):** já estão prontas em `assets/loja-ios/` (6 imagens de iPhone **6,9"**, 1320 × 2868, com dados fictícios): início, carteirinha, mensalidades, calendário, sala de acolhimento e mensagens. Envie nessa ordem; a de mensagens é opcional. Se o app mudar muito, tire novas num iPhone Pro Max ou Plus pelo TestFlight. **Nunca use dados de sócios reais.**
 
 **Textos sugeridos:**
 

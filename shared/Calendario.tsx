@@ -80,9 +80,12 @@ export function Calendario({
         </div>
         {topo}
       </div>
-      <p className="muted small row" style={{ margin: 0, gap: 6 }}>
-        <Laco cor={camp.cor} tamanho={20} /> {camp.nome} — {camp.tema}
-      </p>
+      {/* Campanha do mês só quando a associação deixa as campanhas ligadas (Ajustes → Associação). */}
+      {document.documentElement.dataset.campanha && (
+        <p className="muted small row" style={{ margin: 0, gap: 6 }}>
+          <Laco cor={camp.cor} tamanho={20} /> {camp.nome} — {camp.tema}
+        </p>
+      )}
 
       <div className="card calendario" role="grid" aria-label={`Calendário de ${mesExtenso(mes)}`}>
         {SEMANA.map((s) => (

@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.19.3 — 03/12/2026
+- Calendário: com as campanhas do mês desligadas em Ajustes, a campanha também deixa de aparecer no calendário.
+
 ## 1.19.2 — 19/11/2026
 - Enquanto a UPPA não oferece cartão, a escolha "Forma de pagamento" não aparece (nem no app do sócio, nem na ficha do Financeiro): as mensalidades são só pelo Pix.
 
