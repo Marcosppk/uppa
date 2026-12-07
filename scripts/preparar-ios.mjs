@@ -40,6 +40,9 @@ definir('CFBundleDevelopmentRegion', texto('pt-BR'));
 definir('NSCameraUsageDescription', texto('A câmera é usada para tirar a sua foto do perfil e fotografar laudos e documentos que você envia para a UPPA.'));
 definir('NSPhotoLibraryUsageDescription', texto('As fotos são usadas para escolher a sua foto do perfil e imagens de laudos e documentos que você envia para a UPPA.'));
 definir('NSPhotoLibraryAddUsageDescription', texto('Para guardar nas suas fotos as imagens que você salvar pelo app, como os desenhos da sala de acolhimento.'));
+// Anexar "imagem, vídeo ou arquivo" num aviso abre a câmera também em modo de vídeo, que grava som:
+// sem este texto o iPhone/iPad fecha o app na hora (foi o motivo da recusa da Apple em 05/12/2026).
+definir('NSMicrophoneUsageDescription', texto('O microfone é usado para gravar o som dos vídeos que você anexa aos avisos.'));
 // O app só usa a criptografia padrão do sistema (HTTPS): dispensa a pergunta de exportação a cada envio.
 definir('ITSAppUsesNonExemptEncryption', '<false/>');
 definir('UIRequiredDeviceCapabilities', '<array>\n\t\t<string>arm64</string>\n\t</array>');
