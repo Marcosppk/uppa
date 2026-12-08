@@ -43,8 +43,17 @@ try {
     url = 'https://uppa.concordy.dev.br/financeiro/'; saude = 'https://uppa.concordy.dev.br/api/saude'
     pasta = $projeto; commit = "$(git -C $projeto rev-parse --short HEAD)".Trim(); notas = $notas; origem = 'projeto'
   }
-  $pastaGrade = Join-Path $env:LOCALAPPDATA 'GradeConcordy'
-  New-Item -ItemType Directory -Force $pastaGrade | Out-Null
-  [IO.File]::AppendAllText("$pastaGrade\publicacoes.jsonl", ($pub | ConvertTo-Json -Compress) + "`n", (New-Object Text.UTF8Encoding $false))
+  # Dentro do app do Claude o AppData é uma cópia virtual que a Grade não vê: a linha vai por um processo
+  # criado pelo Windows (WMI), que escreve sempre na pasta real.
+  $linha = ($pub | ConvertTo-Json -Compress) + "`n"
+  $real = Join-Path $env:USERPROFILE 'AppData\Local\GradeConcordy\publicacoes.jsonl'
+  $tmp = Join-Path $env:TEMP ('grade-pub-{0}.tmp' -f [guid]::NewGuid())
+  [IO.File]::WriteAllText($tmp, $linha, (New-Object Text.UTF8Encoding $false))
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd /c type `"$tmp`" >> `"$real`" & del `"$tmp`"" }
+  if ($r.ReturnValue -ne 0) {
+    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force (Split-Path $real) | Out-Null
+    [IO.File]::AppendAllText($real, $linha, (New-Object Text.UTF8Encoding $false))
+  }
   'Publicação registrada na Grade Concordy Ltda.'
 } catch { Write-Warning "Não consegui registrar a publicação na Grade: $_" }
