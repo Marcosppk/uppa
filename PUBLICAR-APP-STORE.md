@@ -110,7 +110,7 @@ A Apple precisa entrar nos apps para testar. Crie as contas antes de enviar.
 
 App Store Connect → UPPA Associados → versão **1.0 Prepare for Submission**.
 
-**Capturas de tela (obrigatórias):** já estão prontas em `assets/loja-ios/` (6 imagens de iPhone **6,9"**, 1320 × 2868, com dados fictícios): início, carteirinha, mensalidades, calendário, sala de acolhimento e mensagens. Envie nessa ordem; a de mensagens é opcional. Se o app mudar muito, tire novas num iPhone Pro Max ou Plus pelo TestFlight. **Nunca use dados de sócios reais.**
+**Capturas de tela (obrigatórias):** já estão prontas em `assets/loja-ios/` (6 imagens de iPhone **6,9"**, 1320 × 2868, com dados fictícios): início, carteirinha, mensalidades, calendário, sala de acolhimento e mensagens. Envie nessa ordem; a de mensagens é opcional. **Onde:** na página da versão, aba **"Prévias e capturas de tela do app"** → "iPhone com Dynamic Island (tela média)". Esse campo só aceita 6,1"/6,3" (1206 × 2622), então use as cópias de `assets/loja-ios/iphone-6.3/`. Se o app mudar muito, tire novas num iPhone Pro Max ou Plus pelo TestFlight. **Nunca use dados de sócios reais.**
 
 **Textos sugeridos:**
 
@@ -188,6 +188,7 @@ Clique em **Add for Review → Submit for Review**. A resposta chega por e-mail.
 1. Preencha a ficha do Financeiro como no passo 9, com estas diferenças:
    - **Descrição:** `App interno da equipe da UPPA Roraima (diretoria e tesouraria): cadastro de sócios, mensalidades, caixa, avisos e crachá de identificação. Uso restrito a pessoas autorizadas pela associação.`
    - **Category:** Business. **Sign-in:** usuário `revisor.apple`, senha `UppaTeste2026`.
+   - **Capturas de tela:** prontas em `assets/loja-ios/financeiro/` (6 imagens 1206 × 2622, dados fictícios da demonstração): painel, sócios, ficha, mensalidades, caixa e avisos.
    - **App Privacy:** os mesmos tipos do Associados, porque a equipe vê os dados dos sócios.
    - Em **Notes**, comece com: `This app is intended for UNLISTED distribution: it is an internal tool for the staff of a non-profit association. Demo staff login: revisor.apple / UppaTeste2026.`
    - Em **Pricing and Availability**, o método de distribuição precisa estar como **Public** (ele muda para *Unlisted* quando a Apple aprova o pedido).
