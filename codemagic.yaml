@@ -21,6 +21,9 @@ definitions:
       # Endereço do servidor da UPPA na internet: os apps instalados falam com ele.
       VITE_API_URL: https://uppa.concordy.dev.br
       VITE_PUBLIC_URL: https://uppa.concordy.dev.br/associados
+      # Notificações no iPhone: Push Notifications ligado nos dois App IDs da Apple em 08/12/2026.
+      # No Android a variável não muda nada.
+      VITE_PUSH_IOS: "1"
   android: &android
     node: 22
     java: 21

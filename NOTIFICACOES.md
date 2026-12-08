@@ -48,10 +48,11 @@ O Android recebe pelo **Firebase** (Google). O iPhone recebe direto pela **Apple
    - o **Key ID**, que aparece ao lado da chave;
    - o **Team ID**, em **Membership details**.
 4. Em **Ajustes → Notificações no celular**, envie o `.p8` e preencha o Key ID e o Team ID. Clique em **Salvar** e apague o `.p8` baixado.
-5. Na Codemagic, crie a variável `VITE_PUSH_IOS` = `1` nos fluxos do iOS.
+5. A variável `VITE_PUSH_IOS` = `1` já está no `codemagic.yaml` desde 08/12/2026, depois do passo 1.
    - Ela liga o pedido de permissão no iPhone e o "aps-environment" do projeto Xcode.
-   - **Só crie a variável depois do passo 1**: sem a marca de Push Notifications no identificador, a assinatura falha.
-   - Os perfis de assinatura são refeitos na próxima compilação.
+   - **Nunca ligue a variável sem o passo 1**: sem a marca de Push Notifications no identificador, a assinatura falha.
+   - Ligar o Push invalida os perfis de assinatura antigos. Antes da próxima compilação, refaça os perfis na Codemagic (Code signing identities → iOS provisioning profiles → buscar/gerar de novo os dois `br.org.uppa.*`).
+   - A chave criada em 08/12/2026 é "UPPA Push": Sandbox & Production, Team Scoped (serve para os dois apps).
 
 ## 4. Conferir
 
