@@ -1,6 +1,7 @@
 // Parabéns da UPPA: aniversários (do sócio e das pessoas autistas da família) e as datas da causa autista.
 // A rotina do dia publica sozinha um aviso para todos os associados em 2 de abril e 18 de junho.
 import { db, hoje, agora, transacao } from './db.mjs';
+import { avisarAvisoNovo } from './push.mjs';
 
 export const DATAS_DA_CAUSA = [
   {
@@ -123,12 +124,14 @@ export function rodarRotinaDoDia(data = hoje()) {
   for (const c of DATAS_DA_CAUSA) {
     if (data.slice(5) !== c.dia) continue;
     const chave = `causa:${data.slice(0, 4)}-${c.dia}`;
+    let avisoId = null;
     transacao(() => {
       if (db.prepare('SELECT 1 FROM rotinas_feitas WHERE chave = ?').get(chave)) return;
-      db.prepare('INSERT INTO avisos (titulo, texto, publicado, criado_em) VALUES (?, ?, 1, ?)').run(`${c.emoji} ${c.titulo}`, c.texto, agora());
+      avisoId = Number(db.prepare('INSERT INTO avisos (titulo, texto, publicado, criado_em) VALUES (?, ?, 1, ?)').run(`${c.emoji} ${c.titulo}`, c.texto, agora()).lastInsertRowid);
       db.prepare('INSERT INTO rotinas_feitas (chave, feito_em) VALUES (?, ?)').run(chave, agora());
       feitas.push(chave);
     });
+    if (avisoId) avisarAvisoNovo(avisoId);
   }
   return feitas;
 }

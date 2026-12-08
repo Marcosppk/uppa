@@ -2,6 +2,7 @@
 // Cada sócio tem uma conversa; só ele e a equipe do Financeiro veem.
 import { db, agora } from './db.mjs';
 import { erro } from './util.mjs';
+import { avisarMensagemDaDiretoria, avisarMensagemDeSocio } from './push.mjs';
 
 const MAX = 2000;
 
@@ -29,7 +30,9 @@ export function rotasMensagens({ assoc, adm, rota }) {
   }));
   assoc.post('/mensagens', rota((req) => {
     const s = db.prepare('SELECT nome FROM socios WHERE id = ?').get(req.socioId);
-    return escrever(req.socioId, 'socio', s.nome, req.body?.texto);
+    const m = escrever(req.socioId, 'socio', s.nome, req.body?.texto);
+    avisarMensagemDeSocio(req.socioId);
+    return m;
   }));
 
   // Caixa de entrada da diretoria: uma linha por sócio com conversa.
@@ -47,6 +50,8 @@ export function rotasMensagens({ assoc, adm, rota }) {
   }));
   adm.post('/socios/:id/mensagens', rota((req) => {
     if (!db.prepare('SELECT 1 FROM socios WHERE id = ?').get(req.params.id)) throw erro(404, 'Sócio não encontrado.');
-    return escrever(Number(req.params.id), 'diretoria', req.usuario.nome, req.body?.texto);
+    const m = escrever(Number(req.params.id), 'diretoria', req.usuario.nome, req.body?.texto);
+    avisarMensagemDaDiretoria(Number(req.params.id));
+    return m;
   }));
 }

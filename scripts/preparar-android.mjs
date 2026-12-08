@@ -27,6 +27,43 @@ fs.cpSync(path.join(raiz, 'assets/android/res'), path.join(pastaAndroid, 'app/sr
 // Não pedimos a permissão de câmera de propósito: sem ela, "tirar foto" num anexo abre o app de câmera do
 // próprio Android, que não precisa de permissão nenhuma. O mesmo vale para gravar vídeo (sem microfone).
 
+// 2b. Notificações no celular (push), pelo Firebase. O google-services.json (baixado no console do Firebase,
+//     com os dois apps da UPPA) fica em assets/android/ ou vem na variável GOOGLE_SERVICES_JSON (texto ou base64).
+//     Sem ele o app compila e funciona, só não recebe notificações.
+const destinoServicos = path.join(pastaAndroid, 'app', 'google-services.json');
+const arquivoServicos = path.join(raiz, 'assets/android/google-services.json');
+const varServicos = process.env.GOOGLE_SERVICES_JSON?.trim();
+if (fs.existsSync(arquivoServicos)) fs.copyFileSync(arquivoServicos, destinoServicos);
+else if (varServicos) fs.writeFileSync(destinoServicos, varServicos.startsWith('{') ? varServicos : Buffer.from(varServicos, 'base64').toString('utf8'));
+if (fs.existsSync(destinoServicos)) {
+  const pacote = JSON.parse(fs.readFileSync(path.join(pastaApp, 'capacitor.config.json'), 'utf8')).appId;
+  const servicos = JSON.parse(fs.readFileSync(destinoServicos, 'utf8'));
+  if (!servicos.client?.some((c) => c.client_info?.android_client_info?.package_name === pacote)) {
+    console.error(`google-services.json não tem o app ${pacote}: adicione-o no projeto do Firebase e baixe o arquivo de novo.`);
+    process.exit(1);
+  }
+} else if (process.env.CM_KEYSTORE_PATH) {
+  // Versão assinada (loja) sem Firebase: o app fecharia ao ligar as notificações. Não deixa sair.
+  console.error('Falta o google-services.json do Firebase (assets/android/ ou GOOGLE_SERVICES_JSON). Veja NOTIFICACOES.md.');
+  process.exit(1);
+} else console.warn('AVISO: sem google-services.json — este app Android não recebe notificações e fecha ao entrar na conta (veja NOTIFICACOES.md). Serve só para conferir a compilação.');
+
+// Ícone, cor e canal padrão das notificações, e a permissão de mostrar notificações (Android 13+).
+const caminhoManifest = path.join(pastaAndroid, 'app/src/main/AndroidManifest.xml');
+let manifest = fs.readFileSync(caminhoManifest, 'utf8');
+if (!manifest.includes('default_notification_icon')) {
+  manifest = manifest.replace(
+    /(<application[^>]*>)/,
+    `$1
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_uppa" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/uppa_notificacao" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="uppa" />`,
+  );
+}
+if (!manifest.includes('android.permission.POST_NOTIFICATIONS'))
+  manifest = manifest.replace('</manifest>', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>');
+fs.writeFileSync(caminhoManifest, manifest);
+
 // 3. Versão (a mesma do package.json), número da compilação e assinatura.
 //    O número cresce sempre: 1.19.3 na compilação 4 da Codemagic vira 1190304 (o Google exige que só aumente).
 const { version } = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8'));

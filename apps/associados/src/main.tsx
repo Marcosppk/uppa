@@ -2,7 +2,8 @@ import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import '@shared/estilo.css';
 import './app.css';
-import { ToastProvider, useRota, Icone, Carregando, ir } from '@shared/ui';
+import { ToastProvider, useRota, Icone, Carregando, ir, useToast } from '@shared/ui';
+import { ligarPush, desligarPush, type PushRecebido } from '@shared/push';
 import { api, type Eu } from './api';
 import { Boasvindas } from './Boasvindas';
 // As telas de dentro do app carregam só quando abertas: a tela de entrada fica bem mais leve.
@@ -86,6 +87,23 @@ function App() {
     else setEu(null);
   }, [logado, carregar]);
 
+  // Notificações no celular (app instalado): liga depois de entrar, já com a senha própria criada.
+  const conectado = !!eu;
+  useEffect(() => {
+    if (conectado) void ligarPush((d) => api.post('/associado/aparelho', d));
+  }, [conectado]);
+  // Notificação que chega com o app aberto: aviso rápido e dados atualizados (ex.: mensagens não lidas).
+  const toast = useToast();
+  useEffect(() => {
+    const chegou = (e: Event) => {
+      const { titulo, texto, jaMostrada } = (e as CustomEvent<PushRecebido>).detail;
+      if (!jaMostrada) toast(texto ? `${titulo}: ${texto}` : titulo);
+      if (api.token()) void carregar();
+    };
+    window.addEventListener('uppa-push', chegou);
+    return () => window.removeEventListener('uppa-push', chegou);
+  }, [toast, carregar]);
+
   useEffect(() => {
     const sair = () => setLogado(false);
     window.addEventListener('uppa-sair', sair);
@@ -120,6 +138,7 @@ function App() {
   if (!logado) return <Boasvindas aoEntrar={entrar} />;
 
   const sair = async () => {
+    desligarPush();
     await api.post('/associado/sair').catch(() => {});
     api.gravarToken(null);
     setLogado(false);

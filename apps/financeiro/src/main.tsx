@@ -2,7 +2,8 @@ import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import '@shared/estilo.css';
 import './app.css';
-import { ToastProvider, useRota, Icone, Logo, Carregando, ir } from '@shared/ui';
+import { ToastProvider, useRota, Icone, Logo, Carregando, ir, useToast } from '@shared/ui';
+import { ligarPush, desligarPush, type PushRecebido } from '@shared/push';
 import { api, nomePapel, podeTudo, type Usuario } from './api';
 import { Entrar } from './Entrar';
 // As telas carregam só quando abertas: a tela de entrada fica bem mais leve.
@@ -75,10 +76,26 @@ function App() {
     return () => window.removeEventListener('uppa-sair', sair);
   }, []);
 
+  // Notificações no celular (app instalado): inscrições novas e mensagens de sócios.
+  const conectado = usuario?.id;
+  useEffect(() => {
+    if (conectado) void ligarPush((d) => api.post('/admin/aparelho', d));
+  }, [conectado]);
+  const toast = useToast();
+  useEffect(() => {
+    const chegou = (e: Event) => {
+      const { titulo, texto, jaMostrada } = (e as CustomEvent<PushRecebido>).detail;
+      if (!jaMostrada) toast(texto ? `${titulo}: ${texto}` : titulo);
+    };
+    window.addEventListener('uppa-push', chegou);
+    return () => window.removeEventListener('uppa-push', chegou);
+  }, [toast]);
+
   if (usuario === undefined) return <Carregando />;
   if (!usuario) return <Entrar aoEntrar={setUsuario} />;
 
   const sair = async () => {
+    desligarPush();
     await api.post('/admin/sair').catch(() => {});
     api.gravarToken(null);
     setUsuario(null);

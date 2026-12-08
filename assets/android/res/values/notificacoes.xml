@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cor das notificações (o azul da UPPA). -->
+    <color name="uppa_notificacao">#1F6FB2</color>
+</resources>

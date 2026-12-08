@@ -21,6 +21,7 @@ import { comemoracoesDoSocio, aniversariantes, datasDaCausa, iniciarRotinaDoDia 
 import { CATEGORIAS, RENDAS, rotulo } from '../shared/opcoes.js';
 import { rotasCracha } from './cracha.mjs';
 import { paginaPrivacidade, paginaSuporte } from './privacidade.mjs';
+import { lerPush, gravarPush, testarPush, registrarAparelho, esquecerSessao, esquecerDono, avisarAvisoNovo, avisarInscricaoNova, iniciarLembretes } from './push.mjs';
 
 const PORTA = Number(process.env.PORT || 3333);
 const DIAS_SESSAO = 30;
@@ -191,6 +192,7 @@ app.post('/api/publico/inscricao', rota((req) => {
     db.prepare('UPDATE convites SET usos = usos + 1 WHERE codigo = ?').run(c.codigo);
   }
   avisarNovaInscricao(id, enderecoFinanceiro(req));
+  avisarInscricaoNova(id);
   return { ok: true, token: d.senha ? abrirSessao('socio', id) : null };
 }));
 
@@ -325,7 +327,13 @@ assoc.get('/convite', rota((req) => {
 
 assoc.get('/avisos', rota(() => comAnexos(db.prepare('SELECT id, titulo, texto, criado_em FROM avisos WHERE publicado = 1 ORDER BY criado_em DESC LIMIT 50').all())));
 
-assoc.post('/sair', rota((req) => { db.prepare('DELETE FROM sessoes WHERE token = ?').run(req.token); }));
+// Notificações no celular: o app avisa o endereço de push deste aparelho (só no app instalado).
+assoc.post('/aparelho', rota((req) => registrarAparelho({ tipo: 'socio', refId: req.socioId, sessao: req.token, app: 'associados' }, req.body)));
+
+assoc.post('/sair', rota((req) => {
+  db.prepare('DELETE FROM sessoes WHERE token = ?').run(req.token);
+  esquecerSessao(req.token);
+}));
 
 // O próprio sócio exclui a conta (exigência da Apple e direito do titular pela LGPD). Igual a "Excluir sócio" no
 // Financeiro: some a ficha com família, mensalidades, foto, documentos e mensagens; o caixa continua, sem o nome.
@@ -335,6 +343,7 @@ assoc.post('/excluir-conta', rota((req) => {
   transacao(() => {
     db.prepare("DELETE FROM sessoes WHERE tipo = 'socio' AND ref_id = ?").run(req.socioId);
     db.prepare("DELETE FROM convites WHERE tipo = 'socio' AND ref_id = ?").run(req.socioId);
+    esquecerDono('socio', req.socioId);
     // "Mensalidade 11/2026 — Fulana" vira "Mensalidade 11/2026": a política de privacidade promete o caixa sem o nome.
     db.prepare("UPDATE lancamentos SET descricao = substr(descricao, 1, instr(descricao, ' — ') - 1) WHERE socio_id = ? AND categoria = 'Mensalidade' AND instr(descricao, ' — ') > 0").run(req.socioId);
     db.prepare('DELETE FROM socios WHERE id = ?').run(req.socioId);
@@ -393,7 +402,11 @@ adm.get('/convite', rota((req) => {
   const usos = db.prepare('SELECT usos FROM convites WHERE codigo = ?').get(codigo).usos;
   return { codigo, link: linkCadastro(req, codigo), usos };
 }));
-adm.post('/sair', rota((req) => { db.prepare('DELETE FROM sessoes WHERE token = ?').run(req.token); }));
+adm.post('/sair', rota((req) => {
+  db.prepare('DELETE FROM sessoes WHERE token = ?').run(req.token);
+  esquecerSessao(req.token);
+}));
+adm.post('/aparelho', rota((req) => registrarAparelho({ tipo: 'usuario', refId: req.usuario.id, sessao: req.token, app: 'financeiro' }, req.body)));
 
 adm.get('/painel', rota(() => {
   const comp = competenciaAtual();
@@ -471,6 +484,7 @@ adm.delete('/socios/:id', soAdmin, rota((req) => {
   transacao(() => {
     db.prepare("UPDATE lancamentos SET descricao = substr(descricao, 1, instr(descricao, ' — ') - 1) WHERE socio_id = ? AND categoria = 'Mensalidade' AND instr(descricao, ' — ') > 0").run(req.params.id);
     db.prepare('DELETE FROM socios WHERE id = ?').run(req.params.id);
+    esquecerDono('socio', Number(req.params.id));
   });
 }));
 
@@ -541,11 +555,16 @@ adm.post('/avisos', rota((req) => {
   const { titulo, texto, publicado = true } = req.body ?? {};
   if (!titulo || !texto) throw erro(400, 'Preencha título e texto.');
   const r = db.prepare('INSERT INTO avisos (titulo, texto, publicado, criado_em) VALUES (?, ?, ?, ?)').run(titulo, texto, publicado ? 1 : 0, agora());
-  return { id: Number(r.lastInsertRowid) };
+  const id = Number(r.lastInsertRowid);
+  // Os anexos sobem logo depois: a notificação sai um pouco depois, já com o aviso completo no app.
+  if (publicado) setTimeout(() => avisarAvisoNovo(id), 5000).unref();
+  return { id };
 }));
 adm.put('/avisos/:id', rota((req) => {
   const { titulo, texto, publicado } = req.body ?? {};
   db.prepare('UPDATE avisos SET titulo = ?, texto = ?, publicado = ? WHERE id = ?').run(titulo, texto, publicado ? 1 : 0, req.params.id);
+  // Rascunho publicado agora: avisa no celular (aviso já anunciado não é anunciado de novo).
+  if (publicado) avisarAvisoNovo(Number(req.params.id));
 }));
 adm.delete('/avisos/:id', rota((req) => { db.prepare('DELETE FROM avisos WHERE id = ?').run(req.params.id); }));
 // Anexo enviado como o próprio arquivo no corpo; o nome vem no cabeçalho X-Nome-Arquivo.
@@ -588,6 +607,7 @@ adm.delete('/usuarios/:id', soAdmin, rota((req) => {
   if (ultimoTopo(req.params.id)) throw erro(400, 'Precisa ficar pelo menos uma pessoa com perfil de Presidente ou Administrador.');
   db.prepare('DELETE FROM usuarios WHERE id = ?').run(req.params.id);
   db.prepare("DELETE FROM sessoes WHERE tipo = 'admin' AND ref_id = ?").run(req.params.id);
+  esquecerDono('usuario', Number(req.params.id));
 }));
 // E-mail da equipe (para recuperar a senha). Vazio = sem e-mail.
 function emailDaEquipe(v) {
@@ -670,6 +690,11 @@ adm.get('/notificacoes', soAdmin, rota(() => lerNotificacoes()));
 adm.put('/notificacoes', soAdmin, rota((req) => gravarNotificacoes(req.body ?? {})));
 adm.post('/notificacoes/teste', soAdmin, rota((req) => testarNotificacoes(enderecoFinanceiro(req))));
 
+// ---- Notificações no celular: chaves do Firebase e da Apple e dia do vencimento (só administradores) ----
+adm.get('/push', soAdmin, rota(() => lerPush()));
+adm.put('/push', soAdmin, rota((req) => gravarPush(req.body ?? {})));
+adm.post('/push/teste', soAdmin, rota((req) => testarPush(req.usuario.id)));
+
 // ---- Cópias de segurança (só administradores) ----
 adm.get('/copias', soAdmin, rota(() => ({ pasta: PASTA_COPIAS, copias: listarCopias() })));
 adm.post('/copias', soAdmin, rota(() => fazerCopia('manual')));
@@ -729,4 +754,5 @@ app.use((e, _req, res, _next) => {
 const HOST = process.env.HOST || undefined;
 app.listen(PORTA, HOST, () => console.log(`UPPA servidor em http://${HOST ?? 'localhost'}:${PORTA}`));
 iniciarRotinaDoDia();
+iniciarLembretes();
 iniciarCopias();

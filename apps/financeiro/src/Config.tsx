@@ -26,6 +26,7 @@ export function Config({ usuario, aoSair, aoMudarCampanha }: { usuario: Usuario;
       </div>
       {admin && <Importar />}
       {admin && <AvisosInscricao />}
+      {admin && <NotificacoesCelular />}
       {admin && <CopiasSeguranca />}
       <Associacao admin={admin} aoSalvar={aoMudarCampanha} />
       {admin && <PixSicredi />}
@@ -264,6 +265,158 @@ const TIPO_COPIA = { auto: 'Automática do dia', manual: 'Feita em Ajustes', ant
 const tamanho = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
 /** Cópias de segurança do banco: cópia na hora e restaurar uma cópia anterior. */
+interface Push {
+  fcm: { projeto: string; conta: string } | null;
+  apns: { key_id: string; team_id: string } | null;
+  dia_vencimento: number;
+  aparelhos: { socios: number; equipe: number };
+}
+interface ResultadoPush {
+  plataforma: string;
+  app: string;
+  ok: boolean;
+  erro?: string;
+}
+
+/** Notificações no celular (push): chaves do Firebase (Android) e da Apple (iPhone), dia do vencimento e teste. */
+function NotificacoesCelular() {
+  const { dados, erro, recarregar } = useDados(() => api.get<Push>('/admin/push'));
+  const [fcmJson, setFcmJson] = useState('');
+  const [p8, setP8] = useState('');
+  const [keyId, setKeyId] = useState('');
+  const [teamId, setTeamId] = useState('');
+  const [dia, setDia] = useState(10);
+  const [resultado, setResultado] = useState<ResultadoPush[] | null>(null);
+  const { ocupado, rodar } = useAcao();
+  const toast = useToast();
+  useEffect(() => {
+    if (!dados) return;
+    setDia(dados.dia_vencimento);
+    setKeyId(dados.apns?.key_id ?? '');
+    setTeamId(dados.apns?.team_id ?? '');
+  }, [dados]);
+  if (!dados) return <Estado erro={erro} />;
+  const ler = (guardar: (t: string) => void, confere: (t: string) => boolean, aviso: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arq = e.target.files?.[0];
+    e.target.value = '';
+    if (!arq) return;
+    if (arq.size > 64 * 1024) return toast('Arquivo grande demais para ser uma chave.');
+    const t = await arq.text();
+    if (!confere(t)) return toast(aviso);
+    guardar(t);
+  };
+  const salvar = (extra: Record<string, unknown> = {}, msg = 'Notificações salvas.') =>
+    rodar(async () => {
+      const mudouApple = keyId !== (dados.apns?.key_id ?? '') || teamId !== (dados.apns?.team_id ?? '');
+      await api.put('/admin/push', {
+        dia_vencimento: dia,
+        ...(fcmJson ? { fcm_json: fcmJson } : {}),
+        ...(p8 ? { apns_p8: p8 } : {}),
+        ...(p8 || mudouApple ? { apns_key_id: keyId, apns_team_id: teamId } : {}),
+        ...extra,
+      });
+      setFcmJson('');
+      setP8('');
+    }, msg).then((ok) => ok && recarregar());
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar();
+      }}
+    >
+      <h2>Notificações no celular</h2>
+      <p className="muted" style={{ margin: 0 }}>
+        Quem usa os apps instalados recebe uma notificação quando: sai um <b>aviso novo</b> da diretoria, a diretoria <b>escreve para o sócio</b>, a <b>mensalidade está para vencer</b> ou venceu, e — para a equipe — quando chega mensagem de sócio ou <b>inscrição nova</b>. O texto das mensagens não aparece na notificação: só abrindo o app.
+      </p>
+      <div className="alert ok">
+        Celulares registrados agora: <b>{dados.aparelhos.socios}</b> de sócios e <b>{dados.aparelhos.equipe}</b> da equipe.
+      </div>
+
+      <h3>Android (Firebase)</h3>
+      {dados.fcm ? (
+        <p className="small" style={{ margin: 0 }}>
+          Ligado no projeto <b>{dados.fcm.projeto}</b>.
+        </p>
+      ) : (
+        <div className="alert warn">Sem a chave do Firebase os celulares Android não recebem notificações.</div>
+      )}
+      <Campo
+        rotulo="Chave da conta de serviço (.json)"
+        ajuda={fcmJson ? 'Nova chave carregada — será conferida ao salvar.' : dados.fcm ? 'Já guardada. Escolha outra só para trocar.' : 'No Firebase: Configurações do projeto → Contas de serviço → Gerar nova chave privada.'}
+      >
+        <input className="input" type="file" accept=".json,application/json" onChange={ler(setFcmJson, (t) => t.includes('"private_key"'), 'Este arquivo não é a chave da conta de serviço do Firebase.')} />
+      </Campo>
+
+      <h3>iPhone (Apple)</h3>
+      {dados.apns ? (
+        <p className="small" style={{ margin: 0 }}>
+          Chave da Apple guardada (Key ID <b>{dados.apns.key_id}</b>).
+        </p>
+      ) : (
+        <div className="alert warn">Sem a chave da Apple os iPhones não recebem notificações.</div>
+      )}
+      <div className="grid2">
+        <Campo rotulo="Chave de push da Apple (.p8)" ajuda={p8 ? 'Nova chave carregada.' : dados.apns ? 'Já guardada. Escolha outra só para trocar.' : 'No developer.apple.com: Keys → + → Apple Push Notifications service.'}>
+          <input className="input" type="file" accept=".p8" onChange={ler(setP8, (t) => t.includes('PRIVATE KEY'), 'Este arquivo não é uma chave .p8 da Apple.')} />
+        </Campo>
+        <Campo rotulo="Key ID" ajuda="10 letras e números, ao lado da chave.">
+          <input className="input" value={keyId} onChange={(e) => setKeyId(e.target.value.trim().toUpperCase())} maxLength={10} autoComplete="off" />
+        </Campo>
+        <Campo rotulo="Team ID" ajuda="Em Membership details, no site da Apple.">
+          <input className="input" value={teamId} onChange={(e) => setTeamId(e.target.value.trim().toUpperCase())} maxLength={10} autoComplete="off" />
+        </Campo>
+      </div>
+
+      <h3>Lembrete de mensalidade</h3>
+      <Campo rotulo="Dia do vencimento" ajuda="O sócio com a mensalidade do mês em aberto recebe um lembrete 3 dias antes e outro depois do vencimento.">
+        <input className="input" type="number" min={1} max={28} value={dia} onChange={(e) => setDia(Number(e.target.value))} style={{ maxWidth: 120 }} />
+      </Campo>
+
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button className="btn" disabled={ocupado}>
+          Salvar
+        </button>
+        <button
+          type="button"
+          className="btn sec"
+          disabled={ocupado}
+          onClick={() =>
+            rodar(async () => {
+              setResultado(await api.post<ResultadoPush[]>('/admin/push/teste', {}));
+            })
+          }
+        >
+          Enviar teste para mim
+        </button>
+        {dados.fcm && (
+          <button type="button" className="btn sec" disabled={ocupado} onClick={() => confirm('Desligar as notificações nos celulares Android?') && salvar({ remover_fcm: true }, 'Chave do Firebase removida.')}>
+            Remover chave do Firebase
+          </button>
+        )}
+        {dados.apns && (
+          <button type="button" className="btn sec" disabled={ocupado} onClick={() => confirm('Desligar as notificações nos iPhones?') && salvar({ remover_apns: true }, 'Chave da Apple removida.')}>
+            Remover chave da Apple
+          </button>
+        )}
+      </div>
+      {resultado && (
+        <ul className="small" style={{ margin: 0 }}>
+          {resultado.map((r, i) => (
+            <li key={i}>
+              {r.plataforma === 'ios' ? 'iPhone' : 'Android'} ({r.app === 'financeiro' ? 'UPPA Financeiro' : 'UPPA Associados'}): {r.ok ? 'enviada ✔' : `não foi — ${r.erro ?? 'erro desconhecido'}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted small" style={{ margin: 0 }}>
+        As chaves ficam guardadas no servidor e nunca voltam para a tela. O teste vai para os celulares em que você entrou no app UPPA Financeiro.
+      </p>
+    </form>
+  );
+}
+
 function CopiasSeguranca() {
   const { dados, erro, recarregar } = useDados(() => api.get<{ pasta: string; copias: Copia[] }>('/admin/copias'));
   const { ocupado, rodar } = useAcao();

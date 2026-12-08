@@ -2,5 +2,8 @@
   "appId": "br.org.uppa.financeiro",
   "appName": "UPPA Financeiro",
   "webDir": "../../dist/financeiro",
-  "server": { "androidScheme": "https" }
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
 }

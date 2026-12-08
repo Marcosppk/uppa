@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "963557775204",
+    "project_id": "uppa-dcb7d",
+    "storage_bucket": "uppa-dcb7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:963557775204:android:1b05c28d392535fd984c71",
+        "android_client_info": {
+          "package_name": "br.org.uppa.associados"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCi4Pd_4bmeDDjdQxSRy3ikfDXcCvhj700"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:963557775204:android:51fd336384ab5a33984c71",
+        "android_client_info": {
+          "package_name": "br.org.uppa.financeiro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCi4Pd_4bmeDDjdQxSRy3ikfDXcCvhj700"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

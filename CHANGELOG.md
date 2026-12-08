@@ -2,6 +2,13 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.20.0 — 08/12/2026
+- Notificações no celular, nos apps instalados: o app pede a permissão ao entrar e, ao tocar na notificação, abre a tela certa. Para parar, basta sair da conta ou desligar nas configurações do celular.
+- [Associados] Chega notificação quando sai um aviso novo da UPPA, quando a diretoria escreve para você e quando a mensalidade do mês está para vencer (3 dias antes) ou venceu em aberto.
+- [Associados] O texto das mensagens não aparece na notificação: só abrindo o app.
+- [Financeiro] A equipe recebe notificação de mensagem de sócio; quem autoriza recebe também as inscrições novas.
+- [Financeiro] Em Ajustes, "Notificações no celular" (administradores): chaves do Firebase (Android) e da Apple (iPhone), dia do vencimento das mensalidades, quantos celulares estão registrados e "Enviar teste para mim".
+
 ## 1.19.3 — 03/12/2026
 - Calendário: com as campanhas do mês desligadas em Ajustes, a campanha também deixa de aparecer no calendário.
 

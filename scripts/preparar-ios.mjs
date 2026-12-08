@@ -60,4 +60,44 @@ const projeto = fs
   .replace(/TARGETED_DEVICE_FAMILY = [^;]+;/g, 'TARGETED_DEVICE_FAMILY = 1;');
 fs.writeFileSync(caminhoProjeto, projeto);
 
-console.log(`iOS pronto: ${app} versão ${version} (compilação ${compilacao})`);
+// 5. Notificações no celular (push). Só com VITE_PUSH_IOS=1 (a mesma variável liga o pedido de permissão no app):
+//    antes, é preciso ligar "Push Notifications" no identificador do app em developer.apple.com, senão a assinatura falha.
+const pushIos = process.env.VITE_PUSH_IOS === '1';
+if (pushIos) {
+  fs.writeFileSync(
+    path.join(pastaXcode, 'App', 'App.entitlements'),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>
+`,
+  );
+  let pbx = fs.readFileSync(caminhoProjeto, 'utf8');
+  if (!pbx.includes('CODE_SIGN_ENTITLEMENTS')) pbx = pbx.replace(/(\n(\s*)PRODUCT_BUNDLE_IDENTIFIER = )/g, '\n$2CODE_SIGN_ENTITLEMENTS = App/App.entitlements;$1');
+  fs.writeFileSync(caminhoProjeto, pbx);
+  // O Capacitor recebe o endereço de push do iPhone por estes dois avisos do sistema.
+  const caminhoDelegate = path.join(pastaXcode, 'App', 'AppDelegate.swift');
+  let delegate = fs.readFileSync(caminhoDelegate, 'utf8');
+  if (!delegate.includes('capacitorDidRegisterForRemoteNotifications')) {
+    delegate = delegate.replace(
+      /\}\s*$/,
+      `
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+}
+`,
+    );
+    fs.writeFileSync(caminhoDelegate, delegate);
+  }
+}
+
+console.log(`iOS pronto: ${app} versão ${version} (compilação ${compilacao})${pushIos ? ', com notificações' : ''}`);
