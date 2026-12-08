@@ -1,5 +1,9 @@
-# Compilação dos apps de iPhone na nuvem (Codemagic), sem precisar de um Mac.
-# Passo a passo completo em PUBLICAR-APP-STORE.md.
+# Compilação dos apps de iPhone e Android na nuvem (Codemagic), sem precisar de um Mac.
+# Passo a passo completo em PUBLICAR-APP-STORE.md (iPhone) e PUBLICAR-PLAY-STORE.md (Android).
+#
+# Android: os fluxos "Android — ..." geram o .aab assinado com a chave de envio "uppa_upload"
+# (Team settings → codemagic.yaml settings → Code signing identities → Android keystores).
+# O .aab é baixado da página da compilação e enviado à mão no Play Console.
 #
 # Cada app tem o seu fluxo. Para gerar uma versão: Codemagic → o app → Start new build → escolha o fluxo.
 # A compilação envia o app direto para o App Store Connect (aparece no TestFlight em uns 15 minutos).
@@ -13,10 +17,16 @@ definitions:
   ambiente: &ambiente
     xcode: latest # a Apple exige Xcode 26 ou mais novo
     node: 22
-    vars:
+    vars: &enderecos
       # Endereço do servidor da UPPA na internet: os apps instalados falam com ele.
       VITE_API_URL: https://uppa.concordy.dev.br
       VITE_PUBLIC_URL: https://uppa.concordy.dev.br/associados
+  android: &android
+    node: 22
+    java: 21
+    vars: *enderecos
+    android_signing:
+      - uppa_upload
   publicar: &publicar
     app_store_connect:
       auth: integration
@@ -79,3 +89,45 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
     publishing:
       <<: *publicar
+
+  android-associados:
+    name: Android — UPPA Associados
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      <<: *android
+    scripts:
+      - name: Instalar dependências
+        script: npm ci
+      - name: Conferir os tipos e compilar o app
+        script: npm run typecheck && npm run build:associados
+      - name: Preparar o projeto Android
+        script: node scripts/preparar-android.mjs associados
+      - name: Gerar o .aab
+        script: |
+          cd apps/associados/android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+    artifacts:
+      - apps/associados/android/app/build/outputs/bundle/release/*.aab
+
+  android-financeiro:
+    name: Android — UPPA Financeiro
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      <<: *android
+    scripts:
+      - name: Instalar dependências
+        script: npm ci
+      - name: Conferir os tipos e compilar o app
+        script: npm run typecheck && npm run build:financeiro
+      - name: Preparar o projeto Android
+        script: node scripts/preparar-android.mjs financeiro
+      - name: Gerar o .aab
+        script: |
+          cd apps/financeiro/android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+    artifacts:
+      - apps/financeiro/android/app/build/outputs/bundle/release/*.aab

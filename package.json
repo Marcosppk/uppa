@@ -12,9 +12,9 @@
     "build:financeiro": "vite build --config apps/financeiro/vite.config.ts",
     "build:associados": "vite build --config apps/associados/vite.config.ts",
     "build": "tsc --noEmit && npm run build:financeiro && npm run build:associados",
-    "app:financeiro:android": "npm run build:financeiro && cd apps/financeiro && npx cap add android && npx cap sync android",
+    "app:financeiro:android": "npm run build:financeiro && node scripts/preparar-android.mjs financeiro",
     "app:financeiro:ios": "npm run build:financeiro && node scripts/preparar-ios.mjs financeiro",
-    "app:associados:android": "npm run build:associados && cd apps/associados && npx cap add android && npx cap sync android",
+    "app:associados:android": "npm run build:associados && node scripts/preparar-android.mjs associados",
     "app:associados:ios": "npm run build:associados && node scripts/preparar-ios.mjs associados"
   },
   "dependencies": {
@@ -26,6 +26,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.0",
     "@capacitor/filesystem": "^8.1.5",
     "@capacitor/ios": "^8.6.0",

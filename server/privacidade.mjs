@@ -95,7 +95,9 @@ h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.15rem;margin:28px 0 8px}a{colo
 <p>Peça à diretoria para voltar a sua senha para a padrão. No próximo acesso, entre com o seu CPF e a senha padrão, e o app pede para criar uma senha nova.</p>
 <h2>Como me associo?</h2>
 <p>No app UPPA Associados, toque em <b>Ainda não sou sócio — quero me associar</b> e preencha a ficha de inscrição. A diretoria confere e aprova a inscrição.</p>
-<h2>Excluir minha conta</h2>
-<p>No app UPPA Associados, abra <b>Meus dados</b> e, no fim da tela, toque em <b>Excluir minha conta</b>. Veja o que é apagado na <a href="/privacidade">política de privacidade</a>.</p>
+<h2 id="excluir-conta">Excluir minha conta</h2>
+<p>No app UPPA Associados, abra <b>Meus dados</b> e, no fim da tela, toque em <b>Excluir minha conta</b>. A exclusão é imediata.</p>
+<p>Sem o app instalado, peça a exclusão ${email ? `por e-mail para <a href="mailto:${email}?subject=Excluir%20minha%20conta">${email}</a>` : 'à diretoria da associação'}, com o seu nome completo e CPF. A diretoria confirma que o pedido é seu e exclui a conta em até 15 dias.</p>
+<p>São apagados a ficha, a família, as mensalidades, a foto, os documentos e as mensagens. Os lançamentos do caixa de valores já pagos continuam, sem o seu nome, porque a associação precisa manter a contabilidade. Veja os detalhes na <a href="/privacidade">política de privacidade</a>.</p>
 </main></html>`;
 }
