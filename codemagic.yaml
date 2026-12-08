@@ -92,7 +92,7 @@ workflows:
 
   android-associados:
     name: Android — UPPA Associados
-    instance_type: linux_x2
+    instance_type: mac_mini_m2 # o plano grátis não libera Linux
     max_build_duration: 45
     environment:
       <<: *android
@@ -113,7 +113,7 @@ workflows:
 
   android-financeiro:
     name: Android — UPPA Financeiro
-    instance_type: linux_x2
+    instance_type: mac_mini_m2 # o plano grátis não libera Linux
     max_build_duration: 45
     environment:
       <<: *android
