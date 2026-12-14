@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.20.3 — 14/12/2026
+- Mensalidade paga pelo Pix copia e cola do app agora fica paga sozinha, em até 10 minutos, como já acontecia com o Pix automático do Sicredi.
+
 ## 1.20.2 — 10/12/2026
 - [Financeiro] Pix do Sicredi: o certificado e a chave privada podem ser enviados em PEM ou DER; chave com senha mostra um aviso claro.
 

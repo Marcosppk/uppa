@@ -220,6 +220,12 @@ Um aviso (webhook) para `/api/publico/sicredi/aviso` também é aceito, mas só 
 
 Se o Sicredi falhar na hora de gerar o QR, a tela volta para o PIX comum com o "Já paguei".
 
+**Pix comum do app (copia e cola fixo) também dá baixa:** esse código leva a identificação `M<matrícula><AAAAMM>` (sócio e mês). A cada 10 minutos o servidor lê a lista de **Pix recebidos** na conta do Sicredi e, quando acha um Pix com esse código e o valor cobre a mensalidade em aberto daquele mês, dá baixa sozinho ("Pix Sicredi (automático)"). Precisa do escopo **pix.read** na credencial (o Sicredi já libera junto com `cob.read`/`cob.write`; sem ele, só esta parte fica desligada).
+- Cada Pix serve para uma mensalidade só (o ID do Pix fica gravado nela).
+- Não dá baixa, e só registra no log do servidor: Pix com valor menor que a mensalidade, Pix devolvido, e Pix de um mês que já estava pago ou isento ("Pix a mais", para a tesouraria acertar).
+- Pix feito digitando a chave (sem o código do app) não traz sócio nem mês: continua precisando de baixa manual. A lista do Sicredi não informa nome nem CPF de quem pagou.
+- O servidor guarda até onde já leu (`sicredi_pix_lido_ate`); depois de parado, recupera até 35 dias.
+
 ## Cartão de crédito (Mercado Pago)
 
 **Configuração:** Ajustes → **Pagamento com cartão** (só administradores):

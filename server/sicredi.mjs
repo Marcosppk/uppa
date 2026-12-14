@@ -3,6 +3,9 @@
 // - A baixa acontece quando a CONSULTA à cobrança no Sicredi diz CONCLUIDA com o valor certo:
 //   a cada 2 minutos (rotina), a cada poucos segundos enquanto o sócio está na tela de pagamento,
 //   e quando chega um aviso (webhook) — o aviso sozinho nunca dá baixa.
+// - O Pix copia-e-cola fixo do app (txid "M<matrícula><AAAAMM>", sem cobrança no Sicredi) também dá baixa:
+//   a cada 10 minutos o servidor lê a lista de Pix RECEBIDOS na conta (GET /pix, escopo pix.read) e baixa a
+//   mensalidade daquele sócio e mês quando o valor cobre. Cada Pix (endToEndId) só serve para uma mensalidade.
 import crypto from 'node:crypto';
 import https from 'node:https';
 import http from 'node:http';
@@ -70,14 +73,23 @@ function pedido(cfg, metodo, caminho, { corpo, cabecalhos = {} } = {}) {
 }
 
 // Token reaproveitado enquanto válido (o Sicredi bloqueia quem pede token a cada chamada).
+// Pede também pix.read (lista de Pix recebidos); se a credencial não tiver esse escopo, segue só com as cobranças.
 let tokenGuardado = { valor: '', ate: 0, de: '' };
+let semPixRead = false;
 async function token(cfg, forcar = false) {
   const dono = `${cfg.base}|${cfg.clientId}`;
   if (!forcar && tokenGuardado.valor && tokenGuardado.de === dono && tokenGuardado.ate > Date.now() + 60e3) return tokenGuardado.valor;
-  const { status, dados } = await pedido(cfg, 'POST', '/oauth/token', {
-    corpo: new URLSearchParams({ grant_type: 'client_credentials', scope: 'cob.write cob.read' }).toString(),
-    cabecalhos: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64')}` },
-  });
+  const pedir = (scope) =>
+    pedido(cfg, 'POST', '/oauth/token', {
+      corpo: new URLSearchParams({ grant_type: 'client_credentials', scope }).toString(),
+      cabecalhos: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64')}` },
+    });
+  let { status, dados } = await pedir('cob.write cob.read pix.read');
+  semPixRead = false;
+  if (status === 400) {
+    ({ status, dados } = await pedir('cob.write cob.read'));
+    if (status === 200) semPixRead = true;
+  }
   if (status !== 200 || !dados.access_token) {
     const motivo = status === 401 ? 'Client ID ou Client Secret recusados' : status === 403 ? 'certificado recusado (confira se o certificado e a chave são os do Portal)' : status === 400 ? 'escopo cob.write/cob.read não liberado para esta credencial' : dados.detail || dados.error_description || `código ${status}`;
     throw erro(502, `Sicredi: ${motivo}.`);
@@ -144,8 +156,92 @@ export async function conferirCobranca(txid, darBaixa) {
   return true;
 }
 
-/** Rotina: confere as cobranças em aberto a cada 2 minutos. */
+// ---- Pix recebidos (GET /pix): baixa do copia-e-cola fixo do app ----
+const PIX_DO_APP = /^M(\d+)(\d{4})(\d{2})$/; // M + matrícula (ou id) + AAAAMM, como em pagamentoPix (index.mjs)
+const JANELA = 2 * 864e5; // o Sicredi recusa período longo (16 dias deu erro; 4 dias funcionou) e "fim" no futuro
+const RELER = 30 * 60e3; // relê a última meia hora: um Pix pode entrar na lista com atraso
+const ATRAS_MAX = 35 * 864e5; // servidor parado por muito tempo: recupera até 35 dias
+const dataBoaVista = (iso) => new Date(iso ?? Date.now()).toLocaleDateString('sv-SE', { timeZone: 'America/Boa_Vista' });
+const isoSemMs = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z';
+
+/** Trata um Pix recebido. Devolve o que aconteceu (para o registro e para os testes). */
+async function tratarPixRecebido(p, darBaixa) {
+  const e2e = String(p.endToEndId ?? '');
+  const txid = String(p.txid ?? '');
+  if (!e2e || !txid) return null;
+  if (db.prepare('SELECT 1 FROM mensalidades WHERE pix_e2e = ?').get(e2e)) return null; // já usado
+  // Cobrança do Sicredi que a rotina de 2 minutos deixou passar (ex.: servidor parado até depois do vencimento)
+  if (db.prepare("SELECT 1 FROM mensalidades WHERE pix_txid = ? AND status IN ('pendente','informada')").get(txid)) {
+    return (await conferirCobranca(txid, darBaixa)) ? { e2e, baixou: 'cobrança', txid } : null;
+  }
+  const t = PIX_DO_APP.exec(txid);
+  if (!t) return null;
+  if ((p.devolucoes ?? []).length) return { e2e, txid, nao: 'Pix devolvido' };
+  const comp = `${t[2]}-${t[3]}`;
+  const socio =
+    db.prepare('SELECT id, nome FROM socios WHERE matricula = ?').get(Number(t[1])) ??
+    db.prepare('SELECT id, nome FROM socios WHERE id = ? AND matricula IS NULL').get(Number(t[1]));
+  const m = socio && db.prepare('SELECT * FROM mensalidades WHERE socio_id = ? AND competencia = ?').get(socio.id, comp);
+  if (!m) return { e2e, txid, nao: 'sem mensalidade para esse código' };
+  if (!['pendente', 'informada'].includes(m.status)) return { e2e, txid, nao: `mensalidade ${m.status} (Pix a mais de ${socio.nome}, ${comp}, R$ ${p.valor})` };
+  if (!(Number(p.valor) >= Number(m.valor) - 0.005)) return { e2e, txid, nao: `valor R$ ${p.valor} menor que R$ ${m.valor} (${socio.nome}, ${comp})` };
+  try {
+    darBaixa(m.id, { forma: 'pix', data: dataBoaVista(p.horario), usuario: 'Pix Sicredi (automático)' });
+  } catch (e) {
+    if (e.status !== 409) throw e;
+    return { e2e, txid, nao: e.message };
+  }
+  db.prepare('UPDATE mensalidades SET pix_e2e = ? WHERE id = ?').run(e2e, m.id);
+  return { e2e, txid, baixou: `${socio.nome}, ${comp}`, mensalidade: m.id };
+}
+
+/** Lê os Pix recebidos desde a última leitura e dá baixa nos que vieram do copia-e-cola do app. */
+export async function conferirPixRecebidos(darBaixa) {
+  if (!pixSicrediAtivo()) return [];
+  const cfg = config();
+  await token(cfg); // descobre se a credencial tem pix.read
+  if (semPixRead) return [];
+  const fim = Date.now() - 60e3;
+  const lido = Date.parse(lerConfig().sicredi_pix_lido_ate ?? '');
+  let ini = Number.isFinite(lido) ? Math.max(lido - RELER, fim - ATRAS_MAX) : fim - 3 * 864e5;
+  const feitos = [];
+  while (ini < fim) {
+    const ate = Math.min(ini + JANELA, fim);
+    for (let pagina = 0; pagina < 50; pagina++) {
+      const r = await api(cfg, 'GET', `/pix?inicio=${isoSemMs(ini)}&fim=${isoSemMs(ate)}&paginacao.paginaAtual=${pagina}&paginacao.itensPorPagina=100`);
+      for (const p of r.pix ?? []) {
+        const f = await tratarPixRecebido(p, darBaixa);
+        if (f) feitos.push(f);
+      }
+      const pg = r.parametros?.paginacao;
+      if (!pg || pagina + 1 >= Number(pg.quantidadeDePaginas ?? 1)) break;
+    }
+    gravar.run('sicredi_pix_lido_ate', new Date(ate).toISOString()); // guarda o progresso a cada janela lida
+    ini = ate;
+  }
+  return feitos;
+}
+
+/** Rotina: confere as cobranças em aberto a cada 2 minutos e os Pix recebidos a cada 10. */
 export function iniciarConferenciaPix(darBaixa) {
+  let lendo = false;
+  const lerRecebidos = async () => {
+    if (lendo) return;
+    lendo = true;
+    try {
+      for (const f of await conferirPixRecebidos(darBaixa)) {
+        if (f.baixou) console.log(`Pix Sicredi: mensalidade paga (${f.baixou}; Pix ${f.e2e}).`);
+        else console.log(`Pix Sicredi: Pix ${f.e2e} (código ${f.txid}) sem baixa: ${f.nao}.`);
+      }
+    } catch (e) {
+      console.error('Pix Sicredi (Pix recebidos):', e.message);
+    } finally {
+      lendo = false;
+    }
+  };
+  setTimeout(lerRecebidos, 30e3).unref();
+  setInterval(lerRecebidos, 10 * 60e3).unref();
+
   const rodar = async () => {
     if (!pixSicrediAtivo()) return;
     const abertas = db
