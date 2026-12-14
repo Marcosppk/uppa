@@ -223,8 +223,24 @@ Se o Sicredi falhar na hora de gerar o QR, a tela volta para o PIX comum com o "
 **Pix comum do app (copia e cola fixo) também dá baixa:** esse código leva a identificação `M<matrícula><AAAAMM>` (sócio e mês). A cada 10 minutos o servidor lê a lista de **Pix recebidos** na conta do Sicredi e, quando acha um Pix com esse código e o valor cobre a mensalidade em aberto daquele mês, dá baixa sozinho ("Pix Sicredi (automático)"). Precisa do escopo **pix.read** na credencial (o Sicredi já libera junto com `cob.read`/`cob.write`; sem ele, só esta parte fica desligada).
 - Cada Pix serve para uma mensalidade só (o ID do Pix fica gravado nela).
 - Não dá baixa, e só registra no log do servidor: Pix com valor menor que a mensalidade, Pix devolvido, e Pix de um mês que já estava pago ou isento ("Pix a mais", para a tesouraria acertar).
-- Pix feito digitando a chave (sem o código do app) não traz sócio nem mês: continua precisando de baixa manual. A lista do Sicredi não informa nome nem CPF de quem pagou.
+- Pix feito digitando a chave (sem o código do app) não traz sócio nem mês: a lista do Sicredi não informa nome nem CPF de quem pagou. Para esses, use a importação do extrato (abaixo).
 - O servidor guarda até onde já leu (`sicredi_pix_lido_ate`); depois de parado, recupera até 35 dias.
+
+## Importar extrato do Sicredi (Pix digitado pela chave)
+
+O extrato da conta em PDF traz o **CPF e o nome** de quem fez cada Pix. Em **Financeiro → Mensalidades → Importar extrato do Sicredi** (administradores), escolha o PDF baixado no internet banking ou no app do Sicredi. Pode ser o mês inteiro ou alguns dias. **Nada é gravado até a confirmação.** O resultado aparece em três listas:
+- **Para lançar:** o sócio foi achado pelo CPF dele ou do dependente. Também entra aqui quem foi achado pelo nome dele, do dependente ou da pessoa autista, mas esses vêm desmarcados e com aviso. Cada Pix mostra os meses que vai pagar. Confira, desmarque o que não for mensalidade e toque em **Lançar**. As mensalidades ficam pagas e a receita entra no caixa **na data do Pix**, como "Extrato Sicredi — nome de quem importou". Antes de gravar, o servidor faz uma cópia do banco (`uppa-antes-…`).
+- **Para resolver à mão:** o sistema não achou o sócio (doação, parente pagando com outro nome), o nome bate com mais de um sócio, o valor é menor que a mensalidade, o sócio é isento ou está inativo. Resolva pela ficha do sócio ou no Caixa e toque em **Já resolvi** (com uma observação, se quiser). Assim o Pix não volta para a lista. **Reabrir** desfaz o "Já resolvi".
+- **Já no sistema:** o Pix já foi importado antes ou já tinha baixa (Pix automático, "Já paguei", baixa manual). O sistema reconhece pelos lançamentos do sócio que somam o valor, na data do Pix ou até alguns dias antes ou depois. O extrato mostra o Pix do fim de semana na segunda-feira.
+
+**Regras dos meses** (combinadas com a tesouraria em 14/12/2026):
+- O Pix paga *valor ÷ mensalidade* meses, **terminando no mês do Pix**. Exemplo: R$ 40 com mensalidade de R$ 10 em novembro paga agosto a novembro.
+- Mês já pago ou isento é pulado. O sistema não volta antes do último mês pago da planilha antiga, e o que faltar vai para os meses seguintes.
+- O mês que ainda não existe é criado com o valor da mensalidade do sócio, como em "Lançar mensalidade do mês".
+- Se o valor não fecha meses inteiros (R$ 50 com mensalidade de R$ 20), lança 2 meses e avisa que R$ 10 ficam fora do caixa.
+- Ficam desmarcados, com aviso: meses antes da inscrição, Pix num mês em que o sócio está isento e mensalidade existente com outro valor.
+
+Pode ler o mesmo extrato de novo: o que já foi lançado não entra duas vezes. Se um mês lançado for estornado, o Pix volta para "Para lançar". O CPF de quem pagou não fica guardado: o sistema guarda só um resumo de data, documento, valor e ordem no dia, para reconhecer o Pix. Se o saldo de alguma linha não fechar com a linha anterior, o PDF é recusado sem gravar nada. Isso evita lançar um valor lido errado.
 
 ## Cartão de crédito (Mercado Pago)
 

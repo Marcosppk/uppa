@@ -15,6 +15,7 @@ import { rotasRecuperar } from './recuperar.mjs';
 import { rotasArquivos, fotoDe, fotosDe } from './arquivos.mjs';
 import { rotasMercadoPago, cartaoParaSocio, cartaoAtivo, totalCartao } from './mercadopago.mjs';
 import { rotasSicredi, pixSicrediAtivo } from './sicredi.mjs';
+import { rotasExtrato } from './extrato.mjs';
 import { rotasAgenda } from './agenda.mjs';
 import { rotasMensagens, naoLidasDoSocio, naoLidasDaDiretoria } from './mensagens.mjs';
 import { comemoracoesDoSocio, aniversariantes, datasDaCausa, iniciarRotinaDoDia } from './datas.mjs';
@@ -698,6 +699,7 @@ rotasRecuperar({
 });
 rotasMercadoPago({ app, assoc, adm, soAdmin, rota, darBaixa });
 rotasSicredi({ app, assoc, adm, soAdmin, rota, darBaixa });
+rotasExtrato({ adm, rota, darBaixa });
 rotasAgenda({ assoc, adm, rota });
 rotasMensagens({ assoc, adm, rota });
 

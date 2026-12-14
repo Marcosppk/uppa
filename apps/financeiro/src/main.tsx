@@ -11,6 +11,7 @@ const Painel = lazy(() => import('./Painel').then((m) => ({ default: m.Painel })
 const Socios = lazy(() => import('./Socios').then((m) => ({ default: m.Socios })));
 const FichaSocio = lazy(() => import('./FichaSocio').then((m) => ({ default: m.FichaSocio })));
 const Mensalidades = lazy(() => import('./Mensalidades').then((m) => ({ default: m.Mensalidades })));
+const Extrato = lazy(() => import('./Extrato').then((m) => ({ default: m.Extrato })));
 const Caixa = lazy(() => import('./Caixa').then((m) => ({ default: m.Caixa })));
 const Avisos = lazy(() => import('./Avisos').then((m) => ({ default: m.Avisos })));
 const Config = lazy(() => import('./Config').then((m) => ({ default: m.Config })));
@@ -110,6 +111,7 @@ function App() {
   if (!base) pagina = <Painel />;
   else if (base === 'socios' && id) pagina = <FichaSocio key={id} id={id} usuario={usuario} abaInicial={new URLSearchParams(consulta).get('aba') ?? undefined} />;
   else if (base === 'socios') pagina = <Socios key={consulta} statusInicial={new URLSearchParams(consulta).get('status') ?? ''} />;
+  else if (base === 'mensalidades' && id === 'extrato') pagina = <Extrato />;
   else if (base === 'mensalidades') pagina = <Mensalidades />;
   else if (base === 'caixa') pagina = <Caixa />;
   else if (base === 'avisos') pagina = <Avisos />;

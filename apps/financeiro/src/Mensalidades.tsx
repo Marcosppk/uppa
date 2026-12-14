@@ -38,6 +38,9 @@ export function Mensalidades() {
             <Icone nome="seta" />
           </button>
         </div>
+        <a className="btn sec" href="#/mensalidades/extrato">
+          <Icone nome="enviar" /> Importar extrato do Sicredi
+        </a>
         <button
           className="btn sec"
           disabled={ocupado}

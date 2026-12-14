@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.21.0 — 14/12/2026
+- [Financeiro] Mensalidades → Importar extrato do Sicredi: escolha o PDF do extrato da conta e o sistema acha o sócio de cada Pix pelo CPF de quem pagou. Mostra quais meses cada Pix paga e lança tudo de uma vez depois da sua confirmação. Pix já lançado não entra duas vezes; o que o sistema não consegue decidir fica numa lista para resolver à mão.
+
 ## 1.20.3 — 14/12/2026
 - Mensalidade paga pelo Pix copia e cola do app agora fica paga sozinha, em até 10 minutos, como já acontecia com o Pix automático do Sicredi.
 
