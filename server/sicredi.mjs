@@ -172,6 +172,26 @@ function lerCertificado(pem) {
   }
 }
 
+// Chave privada em qualquer formato comum (PEM PKCS#8/PKCS#1/EC, ou DER que a tela embrulhou como "PRIVATE KEY")
+// vira PEM PKCS#8, que é o que a conexão mTLS usa.
+export function normalizarChave(texto) {
+  if (/ENCRYPTED PRIVATE KEY|Proc-Type: 4,ENCRYPTED/.test(texto)) throw erro(400, 'A chave privada está protegida por senha. Baixe no Portal do Sicredi a chave sem senha ou peça ao suporte do Sicredi.');
+  const tentativas = [() => crypto.createPrivateKey(texto)];
+  const corpo = texto.match(/-----BEGIN [A-Z ]*PRIVATE KEY-----([\s\S]*?)-----END/)?.[1];
+  if (corpo) {
+    const der = Buffer.from(corpo.replace(/\s+/g, ''), 'base64');
+    for (const type of ['pkcs8', 'pkcs1', 'sec1']) tentativas.push(() => crypto.createPrivateKey({ key: der, format: 'der', type }));
+  }
+  for (const t of tentativas) {
+    try {
+      return t().export({ format: 'pem', type: 'pkcs8' }).toString().trim();
+    } catch {
+      /* tenta o próximo formato */
+    }
+  }
+  throw erro(400, 'Não consegui ler a chave privada. Use o arquivo de chave baixado junto com o certificado no Portal do Sicredi (PEM ou DER).');
+}
+
 export function rotasSicredi({ app, assoc, adm, soAdmin, rota, darBaixa }) {
   // ---- Ajustes (só administradores). Segredo e chave privada nunca voltam para a tela. ----
   adm.get('/sicredi', soAdmin, rota(() => {
@@ -191,13 +211,14 @@ export function rotasSicredi({ app, assoc, adm, soAdmin, rota, darBaixa }) {
   adm.put('/sicredi', soAdmin, rota(async (req) => {
     const d = req.body ?? {};
     const c = lerConfig();
+    const chaveNova = String(d.chave_privada ?? '').trim();
     const novo = {
       ambiente: d.ambiente === 'homologacao' ? 'homologacao' : 'producao',
       url: String(d.url_homologacao ?? '').trim(),
       clientId: String(d.client_id ?? '').trim(),
       clientSecret: String(d.client_secret ?? '').trim() || c.sicredi_client_secret || '',
       cert: String(d.certificado ?? '').trim() || c.sicredi_cert || '',
-      key: String(d.chave_privada ?? '').trim() || c.sicredi_key || '',
+      key: (chaveNova && normalizarChave(chaveNova)) || c.sicredi_key || '',
       chave: String(d.chave ?? '').trim(),
       horas: Number(d.expiracao_horas ?? 72),
     };

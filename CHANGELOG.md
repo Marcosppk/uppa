@@ -2,6 +2,12 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.20.2 — 10/12/2026
+- [Financeiro] Pix do Sicredi: o certificado e a chave privada podem ser enviados em PEM ou DER; chave com senha mostra um aviso claro.
+
+## 1.20.1 — 08/12/2026
+- Nos apps instalados pela App Store e pela Play Store, o aviso "Saiu a versão" não aparece mais: a atualização chega pela loja.
+
 ## 1.20.0 — 08/12/2026
 - Notificações no celular, nos apps instalados: o app pede a permissão ao entrar e, ao tocar na notificação, abre a tela certa. Para parar, basta sair da conta ou desligar nas configurações do celular.
 - [Associados] Chega notificação quando sai um aviso novo da UPPA, quando a diretoria escreve para você e quando a mensalidade do mês está para vencer (3 dias antes) ou venceu em aberto.

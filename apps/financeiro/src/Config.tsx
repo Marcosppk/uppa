@@ -543,15 +543,16 @@ function RestaurarCopia({ copias, aoFechar }: { copias: Copia[]; aoFechar: () =>
   );
 }
 
-/** Lê o arquivo de certificado/chave: texto PEM como está; certificado binário (DER) vira PEM. */
+/** Lê o arquivo de certificado/chave: texto PEM como está; arquivo binário (DER) vira PEM.
+ *  A chave em DER vai embrulhada como "PRIVATE KEY" e o servidor descobre o formato certo (PKCS#8, PKCS#1 ou EC). */
 async function lerPem(f: File, tipo: 'CERTIFICATE' | 'PRIVATE KEY') {
   const bytes = new Uint8Array(await f.arrayBuffer());
   const texto = new TextDecoder().decode(bytes);
   if (texto.includes('-----BEGIN')) return texto.trim();
-  if (tipo === 'PRIVATE KEY') throw new Error('A chave privada precisa estar em PEM (o arquivo .key baixado do Portal do Sicredi).');
+  if (bytes.length < 64 || bytes[0] !== 0x30) throw new Error(tipo === 'CERTIFICATE' ? 'Este arquivo não parece um certificado (PEM ou DER).' : 'Este arquivo não parece uma chave privada (PEM ou DER).');
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
-  return `-----BEGIN CERTIFICATE-----\n${btoa(bin).match(/.{1,64}/g)!.join('\n')}\n-----END CERTIFICATE-----`;
+  return `-----BEGIN ${tipo}-----\n${btoa(bin).match(/.{1,64}/g)!.join('\n')}\n-----END ${tipo}-----`;
 }
 
 interface Sicredi {
@@ -630,11 +631,11 @@ function PixSicredi() {
         <Campo rotulo="Client Secret" ajuda={dados.tem_secret ? 'Já guardado. Deixe em branco para manter.' : undefined}>
           <CampoSenha value={f.client_secret} onChange={(e) => setF({ ...f, client_secret: e.target.value })} placeholder={dados.tem_secret ? '•••• guardado' : ''} autoComplete="new-password" />
         </Campo>
-        <Campo rotulo="Certificado (.pem, .crt ou .cer)" ajuda={f.certificado_novo ? 'Novo certificado carregado — será conferido ao salvar.' : dados.certificado ? 'Já guardado. Escolha outro só para trocar (renovação).' : 'O certificado assinado baixado no Portal do Sicredi.'}>
-          <input className="input" type="file" accept=".pem,.crt,.cer,.cert" onChange={arquivo('CERTIFICATE')} />
+        <Campo rotulo="Certificado (.pem, .crt, .cer ou .der)" ajuda={f.certificado_novo ? 'Novo certificado carregado — será conferido ao salvar.' : dados.certificado ? 'Já guardado. Escolha outro só para trocar (renovação).' : 'O certificado assinado baixado no Portal do Sicredi.'}>
+          <input className="input" type="file" accept=".pem,.crt,.cer,.cert,.der" onChange={arquivo('CERTIFICATE')} />
         </Campo>
-        <Campo rotulo="Chave privada (.key ou .pem)" ajuda={f.chave_privada ? 'Nova chave carregada.' : dados.tem_chave_privada ? 'Já guardada. Escolha outra só para trocar.' : 'A chave privada baixada junto com o certificado.'}>
-          <input className="input" type="file" accept=".key,.pem" onChange={arquivo('PRIVATE KEY')} />
+        <Campo rotulo="Chave privada (.key, .pem ou .der)" ajuda={f.chave_privada ? 'Nova chave carregada.' : dados.tem_chave_privada ? 'Já guardada. Escolha outra só para trocar.' : 'A chave privada baixada junto com o certificado.'}>
+          <input className="input" type="file" accept=".key,.pem,.der" onChange={arquivo('PRIVATE KEY')} />
         </Campo>
         <Campo rotulo="Validade do QR (horas)" ajuda="Depois disso o app gera um QR novo para a mesma mensalidade.">
           <input className="input" type="number" min={1} max={720} value={f.expiracao_horas} onChange={(e) => setF({ ...f, expiracao_horas: Number(e.target.value) })} />

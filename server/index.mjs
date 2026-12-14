@@ -21,6 +21,7 @@ import { comemoracoesDoSocio, aniversariantes, datasDaCausa, iniciarRotinaDoDia 
 import { CATEGORIAS, RENDAS, rotulo } from '../shared/opcoes.js';
 import { rotasCracha } from './cracha.mjs';
 import { paginaPrivacidade, paginaSuporte } from './privacidade.mjs';
+import { lojaDoAparelho, paginaBaixar } from './baixar.mjs';
 import { lerPush, gravarPush, testarPush, registrarAparelho, esquecerSessao, esquecerDono, avisarAvisoNovo, avisarInscricaoNova, iniciarLembretes } from './push.mjs';
 
 const PORTA = Number(process.env.PORT || 3333);
@@ -169,10 +170,25 @@ function estornar(mensalidadeId) {
 // =====================================================================
 // Versão do servidor (package.json): os apps comparam com a deles e oferecem atualizar.
 const VERSAO = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')).version;
-app.get('/api/saude', (_req, res) => res.json({ ok: true, versao: VERSAO }));
+// Nos apps da loja (iPhone: capacitor://localhost; Android: https://localhost) a versão nova chega pela App Store ou
+// pela Play Store, e recarregar a página não adianta. Sem o número, o aviso "Atualizar agora" não aparece neles.
+const ORIGEM_APP_NATIVO = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
+app.get('/api/saude', (req, res) =>
+  res.json(ORIGEM_APP_NATIVO.has(req.headers.origin) ? { ok: true } : { ok: true, versao: VERSAO }));
 // Política de privacidade e ajuda: endereços públicos exigidos pelas lojas de apps (App Store e Google Play).
 app.get('/privacidade', (_req, res) => res.type('html').send(paginaPrivacidade(lerConfig())));
 app.get('/suporte', (_req, res) => res.type('html').send(paginaSuporte(lerConfig())));
+// Link de download para divulgar: cada celular vai para a sua loja; no computador mostra os dois botões e o QR Code.
+// "?pagina" mostra a página mesmo no celular (para conferir como ficou).
+app.get('/baixar', async (req, res, next) => {
+  try {
+    res.setHeader('Vary', 'User-Agent');
+    res.setHeader('Cache-Control', 'no-cache');
+    const loja = req.query.pagina === undefined && lojaDoAparelho(req.get('user-agent'));
+    if (loja) return res.redirect(302, loja);
+    res.type('html').send(await paginaBaixar(`${req.protocol}://${req.get('host')}/baixar`));
+  } catch (e) { next(e); }
+});
 
 app.get('/api/publico/config', rota(() => {
   const c = lerConfig();

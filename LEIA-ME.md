@@ -317,6 +317,7 @@ O cadastro tem CPF, endereço e informações de saúde (autismo, BPC). Siga est
 
 - Dê acesso ao Financeiro só a quem precisa. Cada pessoa usa o próprio usuário.
 - Publique sempre com **HTTPS**.
+- O link para divulgar o app aos sócios é `/baixar` (texto em `server/baixar.mjs`): no Android abre a Play Store, no iPhone e no iPad abre a App Store, e no computador mostra os dois botões e um QR Code. Para ver a página no celular sem ir para a loja, use `/baixar?pagina`.
 - A política de privacidade fica em `/privacidade` no servidor (texto em `server/privacidade.mjs`). Se o sistema passar a guardar ou compartilhar outros dados, atualize o texto e a data.
 - O sócio pode excluir a própria conta em **Meus dados → Excluir minha conta** (exigência da App Store). Isso apaga a ficha, a família, as mensalidades, a foto, os documentos e as mensagens. Os lançamentos do caixa ficam, sem o nome. É o mesmo que "Excluir sócio" no Financeiro.
 - A planilha do Google está aberta para "qualquer pessoa com o link". Depois da importação, vale restringir o compartilhamento. Se fizer isso, importe por arquivo CSV (Arquivo → Fazer download → .csv).
