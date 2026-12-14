@@ -234,7 +234,8 @@ export function analisarExtrato(buf) {
   const outras = [];
   const vistos = new Map();
   for (const m of movimentos) {
-    const r = /^RECEBIMENTO PIX\s+(\d{11}|\d{14})\s*(.*)$/i.exec(m.descricao);
+    // CNPJ (14 dígitos) antes do CPF (11): senão o CNPJ de um MEI seria lido como CPF + "nome" começando com números.
+    const r = /^RECEBIMENTO PIX\s+(\d{14}|\d{11})\b\s*(.*)$/i.exec(m.descricao);
     if (r && m.valor > 0) {
       const p = { data: m.data, doc: r[1], nome: r[2].replace(/^[\d./-]+\s*/, '').trim() || r[2].trim(), valor: m.valor };
       const base = `${p.data}|${p.doc}|${p.valor.toFixed(2)}`;
