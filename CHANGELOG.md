@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.21.2 — 14/12/2026
+- [Financeiro] Importar extrato: Pix já lançado continua em "Já no sistema" mesmo se o sócio ficar isento ou mudar de valor depois.
+
 ## 1.21.1 — 14/12/2026
 - [Financeiro] Importar extrato: Pix pago por empresa ou MEI (CNPJ) agora aparece com o nome certo.
 

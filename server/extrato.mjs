@@ -321,7 +321,10 @@ export function analisarExtrato(buf) {
       let soma = 0;
       for (const l of doDia) if (soma + l.valor <= it.valor + 0.005) { pegos.push(l); soma += l.valor; }
       const sobra = Math.round((it.valor - soma) * 100) / 100;
-      if (pegos.length && (sobra < 0.005 || (mensal > 0 && sobra < mensal - 0.005))) {
+      // A sobra conta como "fora do caixa" se for menor que um mês. O mês é o valor do lançamento, e não o
+      // valor atual do sócio, porque o sócio pode ter ficado isento ou mudado de valor depois da baixa.
+      const umMes = Math.max(mensal, ...pegos.map((l) => l.valor));
+      if (pegos.length && (sobra < 0.005 || sobra < umMes - 0.005)) {
         pegos.forEach((l) => usados.add(l.id));
         it.situacao = 'feito';
         const meses = [...new Set(pegos.map((l) => l.competencia).filter(Boolean))].sort().map(mesBr);
