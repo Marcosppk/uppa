@@ -16,6 +16,7 @@ const MeusDados = lazy(() => import('./MeusDados').then((m) => ({ default: m.Meu
 const Sala = lazy(() => import('./acolhimento/Sala').then((m) => ({ default: m.Sala })));
 const Jogo = lazy(() => import('./acolhimento/Sala').then((m) => ({ default: m.Jogo })));
 import { AvisoNovaVersao, VERSAO } from '@shared/versao';
+import { APPLE_ID_ASSOCIADOS } from '@shared/lojas.js';
 import { passosAssociados } from './tour';
 // Tour do primeiro acesso e "o que há de novo": só baixados quando há algo a mostrar.
 const Recepcao = lazy(() => import('@shared/Recepcao'));
@@ -242,6 +243,6 @@ function App() {
 createRoot(document.getElementById('raiz')!).render(
   <ToastProvider>
     <App />
-    <AvisoNovaVersao />
+    <AvisoNovaVersao appleId={APPLE_ID_ASSOCIADOS} />
   </ToastProvider>,
 );

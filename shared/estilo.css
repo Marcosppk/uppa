@@ -230,6 +230,10 @@ main:focus { outline: none; }
   border-radius: 14px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
 }
 @media (min-width: 900px) { .nova-versao { bottom: 20px; } }
+/* "Agora não" na faixa escura: mesma cor do texto da faixa (o azul da marca some no fundo escuro). */
+.nova-versao .btn.ghost { color: inherit; flex-shrink: 0; }
+.nova-versao .btn.ghost:hover { background: rgb(127 127 127 / 25%); }
+.nova-versao .btn { flex-shrink: 0; }
 
 /* Alto contraste: preto e branco, bordas fortes e links sublinhados */
 :root[data-contraste='alto'] {

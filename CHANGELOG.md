@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.23.0 — 15/12/2026
+- No app do celular, quando sai versão nova na Play Store ou na App Store, aparece o aviso "Saiu a versão" com o botão Atualizar. No Android a atualização acontece ali mesmo; no iPhone abre a página do app na App Store. "Agora não" esconde o aviso até a versão seguinte.
+
 ## 1.22.0 — 15/12/2026
 - [Associados] No app do celular, depois de alguns dias de uso, aparece um convite para avaliar o UPPA Associados na loja. Também dá para avaliar quando quiser em Meus dados → Sobre o app → Avaliar o app.
 

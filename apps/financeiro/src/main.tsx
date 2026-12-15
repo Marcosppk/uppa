@@ -21,6 +21,7 @@ const Cracha = lazy(() => import('./Cracha').then((m) => ({ default: m.Cracha })
 const CaixaMensagens = lazy(() => import('./Mensagens').then((m) => ({ default: m.CaixaMensagens })));
 import { aplicarCampanha, campanhaDoMes, Laco } from '@shared/campanhas';
 import { AvisoNovaVersao, VERSAO } from '@shared/versao';
+import { APPLE_ID_FINANCEIRO } from '@shared/lojas.js';
 import { passosFinanceiro } from './tour';
 // Tour do primeiro acesso e "o que há de novo": só baixados quando há algo a mostrar.
 const Recepcao = lazy(() => import('@shared/Recepcao'));
@@ -187,6 +188,6 @@ function App() {
 createRoot(document.getElementById('raiz')!).render(
   <ToastProvider>
     <App />
-    <AvisoNovaVersao />
+    <AvisoNovaVersao appleId={APPLE_ID_FINANCEIRO} />
   </ToastProvider>,
 );

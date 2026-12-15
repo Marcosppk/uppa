@@ -330,6 +330,16 @@ O comando cria `apps/associados/android`, que você abre no Android Studio (ante
 
 O convite só chega aos celulares numa versão nova do app nas lojas, porque o plugin é nativo. Publicar o servidor não basta.
 
+**Aviso de versão nova** (`shared/versao.tsx` e `shared/atualizacao.ts`), nos dois apps:
+- **No navegador:** o app compara a versão dele com a do servidor (`/api/saude`). Se a do servidor for mais nova, aparece "Saiu a versão X do app" com **Atualizar agora**, que recarrega a página.
+- **No app instalado:** quem diz se há versão nova é a própria loja, pelo plugin `@capawesome/capacitor-app-update`, e não o servidor. Isso é necessário porque as telas vêm dentro do app e o servidor muda de versão até em mudanças só do site. O app pergunta à loja ao abrir e ao voltar para ele, no máximo de hora em hora. No iPhone a pergunta é à App Store do Brasil.
+- **Botão Atualizar:** no Android, a Play Store atualiza por cima do app (atualização imediata do Google) e o app reinicia já na versão nova; se o Google não permitir, abre a página do app na Play Store. No iPhone, abre a página do app na App Store, pelo número dele em `shared/lojas.js`.
+- **Agora não:** o aviso só volta na versão seguinte. Fica guardado no aparelho.
+- **Quando não aparece:** app instalado fora da loja, sem internet, ou loja que ainda não mostra a versão nova. A consulta pública da App Store pode levar algumas horas para mostrar uma versão recém-lançada.
+- **Cuidado ao mexer:** o objeto do plugin (`AppUpdate`) nunca pode ser o resultado de uma promessa (`.then(m => m.AppUpdate)`). O Capacitor trata o `.then` como chamada ao celular, e o aviso deixa de funcionar sem dar erro na tela.
+
+O aviso de versão nova também só chega aos celulares a partir da versão das lojas que traz o plugin (1.23.0).
+
 Dentro do app instalado, o que seria "baixar arquivo" no navegador (planilha CSV, cópia do banco, evento para a agenda, desenho) abre a opção de compartilhar do celular, de onde dá para salvar em Arquivos ou mandar por WhatsApp. A impressão do crachá só funciona pelo navegador.
 
 ## Estrutura
