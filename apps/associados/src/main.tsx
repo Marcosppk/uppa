@@ -23,6 +23,9 @@ import { aplicarCampanha } from '@shared/campanhas';
 const Agenda = lazy(() => import('./Agenda').then((m) => ({ default: m.Agenda })));
 const Mensagens = lazy(() => import('./Mensagens').then((m) => ({ default: m.Mensagens })));
 import { aplicarPreferencias, PularParaConteudo } from '@shared/acessibilidade';
+import { horaDoConvite, lojaDoApp, pedirEstrelasApple, registrarDiaDeUso } from './avaliar';
+// Convite para avaliar o app na loja: raro, então só é baixado quando for aparecer.
+const ConviteAvaliacao = lazy(() => import('./Avaliacao').then((m) => ({ default: m.ConviteAvaliacao })));
 
 aplicarPreferencias();
 // Aberto como "/associados" (sem a barra): acerta o endereço sem recarregar — os links "#/…" contam com a barra.
@@ -112,6 +115,26 @@ function App() {
 
   const [caminho, consulta] = rota.split('?');
   const [base, param] = caminho.split('/').filter(Boolean);
+
+  const recepcaoAberta = !!eu && !recepcaoFeita && (refazerTour || !eu.socio.tour_visto || eu.socio.versao_vista !== VERSAO);
+  // Convite para avaliar o app na loja (avaliar.ts): conta os dias de uso e, na hora certa, aparece no Início,
+  // uma vez por abertura do app e sem disputar a tela com o tour, o "o que há de novo" ou os parabéns do dia.
+  const [convite, setConvite] = useState<'aberto' | 'fechado' | null>(null);
+  useEffect(() => {
+    if (conectado) registrarDiaDeUso();
+  }, [conectado]);
+  const podeConvidar = !!eu && eu.socio.status === 'ativo' && !eu.comemoracoes.length && !base && !recepcaoAberta && !recepcaoFeita && convite === null;
+  useEffect(() => {
+    if (!podeConvidar || !horaDoConvite()) return;
+    const t = setTimeout(() => {
+      if (lojaDoApp() === 'ios') {
+        void pedirEstrelasApple();
+        setConvite('fechado');
+      } else setConvite('aberto');
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [podeConvidar]);
+
   if (base === 'cracha')
     return (
       <Suspense fallback={<Carregando />}>
@@ -180,7 +203,12 @@ function App() {
   return (
     <>
       <PularParaConteudo />
-      {!recepcaoFeita && (refazerTour || !eu.socio.tour_visto || eu.socio.versao_vista !== VERSAO) && (
+      {convite === 'aberto' && (
+        <Suspense fallback={null}>
+          <ConviteAvaliacao aoFechar={() => setConvite('fechado')} />
+        </Suspense>
+      )}
+      {recepcaoAberta && (
         <Suspense fallback={null}>
           <Recepcao
             key={String(refazerTour)}

@@ -1,7 +1,7 @@
 // Novidades de cada versão (CHANGELOG.md): "Sobre o app" e a janela "O que há de novo" depois de uma atualização.
 // No CHANGELOG, um item que começa com [Financeiro] ou [Associados] aparece só naquele app; sem marca, nos dois.
 // Fica fora do carregamento inicial.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import historico from '../CHANGELOG.md?raw';
 import { VERSAO } from './versao';
 import { Modal } from './ui';
@@ -86,7 +86,7 @@ export function ModalNovidades({ desde, aoFechar }: { desde: string | null | und
 }
 
 /** Número da versão e as novidades (para Ajustes e Meus dados). */
-export function SobreVersao({ aoRefazerTour }: { aoRefazerTour?: () => void }) {
+export function SobreVersao({ aoRefazerTour, children }: { aoRefazerTour?: () => void; /** Botões a mais do app (ex.: "Avaliar o app"). */ children?: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const lista = aberto ? NOVIDADES : NOVIDADES.slice(0, 1);
   return (
@@ -107,6 +107,7 @@ export function SobreVersao({ aoRefazerTour }: { aoRefazerTour?: () => void }) {
             Fazer o tour do app de novo
           </button>
         )}
+        {children}
         <a className="btn ghost sm" href={`${ORIGEM_SERVIDOR}/privacidade`} target="_blank" rel="noreferrer">
           Política de privacidade
         </a>

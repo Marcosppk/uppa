@@ -3,9 +3,7 @@
 // aparece a página com os dois botões e um QR Code para abrir no celular.
 // O UPPA Financeiro fica de fora: é da equipe e tem distribuição restrita nas duas lojas.
 import QRCode from 'qrcode';
-
-export const LOJA_PLAY = 'https://play.google.com/store/apps/details?id=br.org.uppa.associados';
-export const LOJA_APPLE = 'https://apps.apple.com/br/app/uppa-associados/id6842709961';
+import { LOJA_PLAY, LOJA_APPLE } from '../shared/lojas.js';
 
 // Qual loja abrir para este aparelho. O iPad com iPadOS se apresenta como Mac; esse caso a página resolve no navegador.
 export function lojaDoAparelho(userAgent = '') {

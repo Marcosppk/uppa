@@ -95,3 +95,8 @@
 .ola .botao-mensagens .selo-numero { position: absolute; top: -6px; right: -6px; }
 
 .spinner.pequeno { width: 18px; height: 18px; border-width: 2px; margin: 0; flex: none; }
+
+/* Convite para avaliar o app na loja (Avaliacao.tsx) */
+.convite-avaliacao { text-align: center; }
+.convite-avaliacao-icone { position: relative; width: 72px; margin: 0 auto 4px; }
+.convite-avaliacao-icone span { position: absolute; right: -14px; bottom: -6px; font-size: 1.7rem; line-height: 1; }

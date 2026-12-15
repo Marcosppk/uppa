@@ -322,6 +322,14 @@ VITE_API_URL=https://endereco-do-servidor VITE_PUBLIC_URL=https://endereco-do-se
 
 O comando cria `apps/associados/android`, que você abre no Android Studio (antes, instale o pacote `@capacitor/android`). Para o Financeiro, use `app:financeiro:android`. Os identificadores são `br.org.uppa.associados` e `br.org.uppa.financeiro`.
 
+**Convite para avaliar o UPPA Associados** (`apps/associados/src/avaliar.ts` e `Avaliacao.tsx`): só no app instalado; no navegador não aparece. O app conta os dias em que o sócio abriu o app conectado, e no 3º dia, se ele estiver ativo, o convite aparece no Início. Ele nunca aparece junto com o tour, com o "o que há de novo" ou com os parabéns do dia.
+- **Android:** aparece a tela "Avalie o UPPA Associados", com o botão que abre a Play Store. "Agora não" convida de novo em 30 dias; "Avaliar" ou "Já avaliei" encerra os convites.
+- **iPhone:** aparece o pedido de estrelas da própria Apple, pelo plugin `@capacitor-community/in-app-review`. A regra 5.6.1 da App Store não aceita janela própria pedindo avaliação. Quem decide se o pedido aparece é o iPhone, no máximo 3 vezes por ano; o app repete o pedido a cada 120 dias.
+- **A qualquer momento:** Meus dados → Sobre o app → **Avaliar o app** abre a loja já na avaliação.
+- **Onde fica guardado:** só no aparelho. Os endereços das lojas ficam em `shared/lojas.js`, junto com os da página `/baixar`.
+
+O convite só chega aos celulares numa versão nova do app nas lojas, porque o plugin é nativo. Publicar o servidor não basta.
+
 Dentro do app instalado, o que seria "baixar arquivo" no navegador (planilha CSV, cópia do banco, evento para a agenda, desenho) abre a opção de compartilhar do celular, de onde dá para salvar em Arquivos ou mandar por WhatsApp. A impressão do crachá só funciona pelo navegador.
 
 ## Estrutura

@@ -1,6 +1,6 @@
 {
   "name": "uppa",
-  "version": "1.21.2",
+  "version": "1.22.0",
   "private": true,
   "type": "module",
   "description": "UPPA — União de Pais e Pessoas Autistas: apps UPPA Financeiro e UPPA Associados integrados",
@@ -26,6 +26,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.0",
     "@capacitor/filesystem": "^8.1.5",

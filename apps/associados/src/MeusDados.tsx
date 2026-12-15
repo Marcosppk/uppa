@@ -11,6 +11,7 @@ import { Documentos } from '@shared/Documentos';
 import type { Documento } from '@shared/tipos';
 import { ORIGEM_SERVIDOR } from '@shared/api';
 import { lembrarLogin } from '@shared/lembrar';
+import { BotaoAvaliar } from './Avaliacao';
 
 export function MeusDados({ eu, aoMudar, aoSair }: { eu: Eu; aoMudar: () => void; aoSair: () => void }) {
   const [d, setD] = useState<DadosSocio>(eu.socio);
@@ -71,7 +72,9 @@ export function MeusDados({ eu, aoMudar, aoSair }: { eu: Eu; aoMudar: () => void
       </div>
       <div style={{ marginTop: 16 }}>
         <PainelAcessibilidade />
-        <SobreVersao aoRefazerTour={() => window.dispatchEvent(new Event('uppa-tour'))} />
+        <SobreVersao aoRefazerTour={() => window.dispatchEvent(new Event('uppa-tour'))}>
+          <BotaoAvaliar />
+        </SobreVersao>
       </div>
       <ExcluirConta aoExcluir={aoSair} />
     </>

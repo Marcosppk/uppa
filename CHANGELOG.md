@@ -2,6 +2,9 @@
 
 <!-- Itens com [Financeiro] ou [Associados] aparecem só naquele app; sem marca, nos dois. -->
 
+## 1.22.0 — 15/12/2026
+- [Associados] No app do celular, depois de alguns dias de uso, aparece um convite para avaliar o UPPA Associados na loja. Também dá para avaliar quando quiser em Meus dados → Sobre o app → Avaliar o app.
+
 ## 1.21.2 — 14/12/2026
 - [Financeiro] Importar extrato: Pix já lançado continua em "Já no sistema" mesmo se o sócio ficar isento ou mudar de valor depois.
 
